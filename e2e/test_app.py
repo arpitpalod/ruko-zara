@@ -693,3 +693,50 @@ def test_shop_photo_on_feed_and_arzi_page(page):
     big = page.get_by_test_id("photo").last
     big.wait_for()
     assert big.bounding_box()["height"] >= 200
+
+
+def _verify_email(page):
+    page.get_by_placeholder("you@email.com").fill("tester@example.com")
+    page.get_by_text("Send code", exact=True).click()
+    page.get_by_placeholder("Code").fill("123456")
+    page.get_by_text("Verify", exact=True).click()
+
+
+def test_log_out_and_back_in(page):
+    open_app(page, "English")
+    page.get_by_text("My requests", exact=True).click()
+    page.get_by_text(re.compile("^Verify email")).wait_for()
+    assert page.get_by_test_id("logout").count() == 0, "guests can't log out: they'd lose everything"
+    page.get_by_text(re.compile("^Verify email")).click()
+    _verify_email(page)
+    page.get_by_text("Verified: tester@example.com").wait_for()
+    page.get_by_text("Sneakers (limited drop)").first.wait_for()  # their own arzi
+
+    # A half-written arzi shouldn't be left for the next person on a shared phone.
+    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Surprise gift, don't tell")
+    page.wait_for_timeout(600)  # the draft is saved on the phone
+    page.get_by_text("My requests", exact=True).click()
+    page.get_by_test_id("logout").click()
+
+    page.get_by_text("Buy it", exact=True).first.wait_for()  # back on the feed, as a new visitor
+    page.wait_for_timeout(500)
+    assert page.get_by_text("₹16,995").count() == 0, "the last person's savings are still on top"
+    page.get_by_text("My requests", exact=True).click()
+    page.get_by_text(re.compile("^Verify email")).wait_for()
+    assert page.get_by_text("Verified: tester@example.com").count() == 0
+    assert page.get_by_text("Sneakers (limited drop)").count() == 0
+    page.get_by_text("New request", exact=True).first.click()
+    assert page.get_by_placeholder("e.g. Noise-cancelling headphones").input_value() == ""
+    page.reload()  # nor kept on the phone
+    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_placeholder("e.g. Noise-cancelling headphones").wait_for()
+    page.wait_for_timeout(500)
+    assert page.get_by_placeholder("e.g. Noise-cancelling headphones").input_value() == ""
+
+    # The same email brings everything back.
+    page.get_by_text("My requests", exact=True).click()
+    page.get_by_text(re.compile("^Verify email")).click()
+    _verify_email(page)
+    page.get_by_text("Verified: tester@example.com").wait_for()
+    page.get_by_text("Sneakers (limited drop)").first.wait_for()

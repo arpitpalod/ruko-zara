@@ -31,6 +31,7 @@ export { default as CirclePause } from 'lucide-react-native/icons/circle-pause';
 export { default as MessageCircle } from 'lucide-react-native/icons/message-circle';
 export { default as ArrowUpRight } from 'lucide-react-native/icons/arrow-up-right';
 export { default as Send } from 'lucide-react-native/icons/send';
+export { default as LogOut } from 'lucide-react-native/icons/log-out';
 
 export type LucideIcon = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 

@@ -229,6 +229,7 @@ export const mockApi: Api = {
   async verifyEmailCode(email, code) {
     if (code !== '123456') throw new Error('Galat code (demo mein 123456 daalo)');
     ME.email = email;
+    ME.id = 'me'; // back to the same account (after a log out too)
     return delay({ ...ME });
   },
   async linkPreview(url: string) {
@@ -239,6 +240,12 @@ export const mockApi: Api = {
   },
   async signInWithGoogle() {
     ME.email = 'demo.google@gmail.com';
+    ME.id = 'me';
+    return delay({ ...ME });
+  },
+  async signOut() {
+    ME.email = null;
+    ME.id = `guest-${Date.now()}`;
     return delay({ ...ME });
   },
   async deleteAccount() {

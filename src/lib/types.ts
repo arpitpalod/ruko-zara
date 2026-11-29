@@ -114,6 +114,8 @@ export interface Api {
   linkPreview(url: string): Promise<LinkPreview | null>;
   /** Deletes the account and all its data, then starts a fresh anonymous session. */
   deleteAccount(): Promise<User>;
+  /** Logs out on this phone only; the account stays and email or Google brings it back. Returns the fresh guest. */
+  signOut(): Promise<User>;
   /** Admin only: hide or unhide an arzi or comment for everyone. */
   adminSetHidden(type: 'request' | 'comment', id: string, hide: boolean): Promise<void>;
   /** Admin only: silent ban. The person sees nothing unusual, but nothing they do reaches anyone else. */

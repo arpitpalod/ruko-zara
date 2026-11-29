@@ -1,7 +1,8 @@
-import { BadgeCheck, CirclePlus, EyeOff, IconText, MessageCircle, PartyPopper, ShoppingBag } from '../../components/Icon';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BadgeCheck, CirclePlus, EyeOff, IconText, LogOut, MessageCircle, PartyPopper, ShoppingBag } from '../../components/Icon';
 import { Button, Segmented } from '../../components/ui';
 import { adminHiddenArzi } from '../../lib/adminHidden';
-import { refreshMine } from '../../lib/savings';
+import { forgetMine, refreshMine } from '../../lib/savings';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -67,6 +68,25 @@ export default function Mine() {
     }
   };
 
+  // This phone only: the account stays, and the same email or Google brings everything back.
+  // A shared phone shouldn't keep the last person's half-written arzi either.
+  const [loggingOut, setLoggingOut] = useState(false);
+  const logOut = async () => {
+    setLoggingOut(true);
+    try {
+      await AsyncStorage.multiRemove(['rz.newDraft', 'rz.postAfterLogin']).catch(() => {});
+      const guest = await api.signOut();
+      forgetMine();
+      setItems([]);
+      setUser(guest);
+      router.replace('/');
+    } catch (e: any) {
+      setErr(friendly(e, t));
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
   const saved = items.filter((x) => x.outcome === 'skipped').reduce((a, x) => a + x.price_inr, 0);
   const skipped = items.filter((x) => x.outcome === 'skipped').length;
 
@@ -105,7 +125,10 @@ export default function Mine() {
             </Pressable>
           ) : null}
           {user.email ? (
-            <IconText icon={BadgeCheck} color={M.yes} style={s.accT}>{t('mine.verified', { email: user.email })}</IconText>
+            <View style={{ gap: 10, alignItems: 'flex-start' }}>
+              <IconText icon={BadgeCheck} color={M.yes} style={s.accT}>{t('mine.verified', { email: user.email })}</IconText>
+              <Button label={t('mine.logout')} variant="outlined" icon={LogOut} onPress={logOut} disabled={loggingOut} testID="logout" />
+            </View>
           ) : (
             <Button label={t('mine.verify')} size="lg" block onPress={() => openLogin()} />
           )}

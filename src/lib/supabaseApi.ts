@@ -187,6 +187,13 @@ export function createSupabaseApi(url: string, key: string): Api {
       return init();
     },
 
+    async signOut() {
+      await sb.auth.signOut({ scope: 'local' }); // this phone only
+      signingIn = null;
+      // Like a new visitor: a guest in the background. If that fails, the next vote or post tries again.
+      return init().catch(() => ({ id: '', handle: '', email: null, isAdmin: false }));
+    },
+
     async feed(kind) {
       if (!(await hasSession())) {
         const p = await sb.rpc('public_feed', { kind });

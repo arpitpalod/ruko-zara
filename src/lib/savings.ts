@@ -42,6 +42,12 @@ export function refreshMine(): Promise<MineSummary> {
   return inFlight;
 }
 
+/** After logging out: nothing of the last person's on top, even before the next guest is ready. */
+export function forgetMine() {
+  last = { saved: 0, posted: 0, lastPostedAt: null, toDecide: [] };
+  listeners.forEach((f) => f(last));
+}
+
 export function useMine(): MineSummary {
   const user = useUser();
   const [m, setM] = useState(last);

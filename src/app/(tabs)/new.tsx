@@ -116,6 +116,20 @@ export default function NewRequest() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.email]);
+  // Logged out (a shared phone): the next person starts with an empty form.
+  const lastPerson = useRef(user.id);
+  useEffect(() => {
+    if (lastPerson.current && user.id && user.id !== lastPerson.current && !user.email) {
+      pendingPost.current = false;
+      setItem('');
+      setPrice('');
+      setReason('');
+      setAlternative('');
+      setLinkText('');
+      setFeatureOk(false);
+    }
+    if (user.id) lastPerson.current = user.id;
+  }, [user.id, user.email]);
   useFocusEffect(
     useCallback(() => {
       // Back from the login screen without signing in. (Not while the page is still starting up: after
