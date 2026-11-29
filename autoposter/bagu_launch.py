@@ -73,8 +73,7 @@ def scene(t):
         if 1.5 <= t < 2.3: f["look"] = ((-1, 0) if t < 1.85 else (1, 0))  # looks around
         blink = math.sin((t - 1.95) / .16 * math.pi) if 1.95 <= t < 2.11 else 0.0
         draw_bagu(img, d, t, f, pulse, blink=blink)
-        text(d, "Ruko Zara ka logo.", 360, 230, 64, C["WH"], scale=pop(t, .3))
-        if t >= 2.3: text(d, "Ab ye zinda hai.", 360, 1000, 70, C["OR"], scale=pop(t, 2.3))
+        text(d, "Ye sirf logo nahi hai.", 360, 230, 62, C["WH"], scale=pop(t, .3))
         return img
 
     if t < F0:  # name reveal
