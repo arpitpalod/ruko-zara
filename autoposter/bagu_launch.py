@@ -5,10 +5,28 @@ Story: the logo comes alive -> "Milo Bagu" -> his faces (what each vote result d
 import math, os, subprocess, sys
 from PIL import Image, ImageDraw
 from mascots import W, H, FPS, S, C, R, text, pop, out_back, clamp, confetti
-from bagu_face import FACES
-from bagu_face import bagu
+from bagu_face import FACES, BASE, bagu
 from bagu_props import pose, TINT, DEFAULT_TINT
-from bagu_reel import face_track, shadow, end_card
+from bagu_reel import face_track, shadow
+
+# The plain logo: no eyes, no brows, two thick pause bars in the middle of the bag. "awake" = same bars, eyes open.
+_BARS = dict(L=[(-.22, -.78), (-.22, -.28), (-.22, .22)], R=[(.22, -.78), (.22, -.28), (.22, .22)], w=.27)
+FACES["logo"] = {**BASE, **_BARS, "size": 0, "brow": 0}
+FACES["awake"] = {**BASE, "L": [(-.2, -.38), (-.2, -.1), (-.2, .18)], "R": [(.2, -.38), (.2, -.1), (.2, .18)], "w": .2,
+                  "size": 1, "brow": 1, "pupil": .8}  # bars shrink down to make room for the eyes
+
+
+def end_card(img, d, t):  # same as the daily end card, but it opens on the plain logo instead of the angry face
+    a = out_back(t / .5)
+    f, pulse = face_track([(0, "logo"), (.8, "awake"), (1.4, "khush")], t)
+    r = 110 * a
+    if r > 2:
+        shadow(d, 360, 400 + r * 1.42, r * .95)
+        bagu(img, d, 360, 400, r, t, f, sx=1 + .06 * pulse, sy=1 - .06 * pulse)
+    text(d, "Ruko Zara", 360, 700, 96, C["OR"], scale=pop(t, .2))
+    text(d, "Khareedne se pehle", 360, 820, 54, C["WH"], 700, scale=pop(t, .4))
+    text(d, "janta se pooch lo.", 360, 892, 54, C["WH"], 700, scale=pop(t, .4))
+    text(d, "Free · link in bio", 360, 1030, 40, C["GR"], 600, scale=pop(t, .7))
 
 DUR = 24.0
 CX, CY, RAD = 360, 600, 150
@@ -51,11 +69,12 @@ def scene(t):
     img = Image.new("RGB", (W * S, H * S), C["BG"]); d = ImageDraw.Draw(img)
 
     if t < 3.6:  # the logo comes alive
-        f, pulse = face_track([(0, "ruko"), (1.9, "khush")], t)
-        blink = math.sin((t - 1.35) / .16 * math.pi) if 1.35 <= t < 1.51 else 0.0  # first blink = "it's alive"
+        f, pulse = face_track([(0, "logo"), (1.2, "awake"), (2.3, "khush")], t)  # eyes pop open, then the bars smile
+        if 1.5 <= t < 2.3: f["look"] = ((-1, 0) if t < 1.85 else (1, 0))  # looks around
+        blink = math.sin((t - 1.95) / .16 * math.pi) if 1.95 <= t < 2.11 else 0.0
         draw_bagu(img, d, t, f, pulse, blink=blink)
         text(d, "Ruko Zara ka logo.", 360, 230, 64, C["WH"], scale=pop(t, .3))
-        if t >= 2.0: text(d, "Ab ye zinda hai.", 360, 1000, 70, C["OR"], scale=pop(t, 2.0))
+        if t >= 2.3: text(d, "Ab ye zinda hai.", 360, 1000, 70, C["OR"], scale=pop(t, 2.3))
         return img
 
     if t < F0:  # name reveal

@@ -62,6 +62,10 @@ def qbez(p0, p1, p2, n=28):
 
 def stroke(d, pts, w, col):
     sp = [(x * S, y * S) for x, y in pts]
+    (x0, y0), (x1, y1) = sp[0], sp[-1]
+    ln = math.hypot(x1 - x0, y1 - y0) or 1
+    if max(abs((x1 - x0) * (y0 - y) - (x0 - x) * (y1 - y0)) / ln for x, y in sp) < .6:
+        sp = [sp[0], sp[-1]]  # a straight bar: PIL's curve joints leave spikes on collinear points
     d.line(sp, fill=col, width=max(1, int(w * S)), joint="curve")
     for x, y in (sp[0], sp[-1]):
         d.ellipse((x - w * S / 2, y - w * S / 2, x + w * S / 2, y + w * S / 2), fill=col)
