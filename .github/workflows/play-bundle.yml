@@ -43,24 +43,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Get the upload key (make it on the first run)
-        run: |
-          KEY_DIR="$RUNNER_TEMP/play-key"
-          if git ls-remote --exit-code --heads origin play-key >/dev/null; then
-            git clone -q --depth 1 -b play-key "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$KEY_DIR"
-          else
-            mkdir -p "$KEY_DIR" && cd "$KEY_DIR"
-            keytool -genkeypair -noprompt -storetype PKCS12 -keystore upload.p12 -alias upload \
-              -keyalg RSA -keysize 4096 -validity 10000 \
-              -storepass "$UPLOAD_STORE_PASSWORD" -keypass "$UPLOAD_STORE_PASSWORD" \
-              -dname "CN=Ruko Zara, O=Ruko Zara, C=IN"
-            keytool -exportcert -rfc -keystore upload.p12 -alias upload -storepass "$UPLOAD_STORE_PASSWORD" > upload-certificate.pem
-            printf 'Play upload key for com.rukozara.app. Locked with the secret ANDROID_UPLOAD_PASSWORD.\nupload-certificate.pem is public.\n' > README.txt
-            git init -q -b play-key && git add -A
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Play upload key"
-            git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" play-key
-          fi
-          keytool -list -keystore "$KEY_DIR/upload.p12" -storepass "$UPLOAD_STORE_PASSWORD" >/dev/null  # wrong password stops here
-          echo "UPLOAD_STORE_FILE=$KEY_DIR/upload.p12" >> "$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/upload-key.sh   # same key signs the APK download (android-apk.yml)
 
       - uses: actions/setup-node@v4
         with:

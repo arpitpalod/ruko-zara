@@ -22,6 +22,12 @@ jobs:
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '869490663712-ocdimlbq6490e7gn2e9neh9u1p1t69k3.apps.googleusercontent.com' }}
       # Google sign-in in the Android app: switch on ('1') once Google Cloud has the Android client for this app's signing key.
       EXPO_PUBLIC_ANDROID_GOOGLE: ''
+      # Signing (30 Nov, Arpit chose B): '' = the public React Native test key every new project starts with
+      # (anyone could make a fake update); '1' = our own key from branch play-key, unlocked by the secret
+      # ANDROID_UPLOAD_PASSWORD. Switched on only after a release whose update banner explains the one-time
+      # reinstall had gone out. Once '1', never back: phones with the new app can't take test-key updates.
+      OWN_KEY_SWITCH: ''
+      UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
       EXPO_NO_TELEMETRY: 1
     steps:
       - uses: actions/checkout@v4
@@ -43,8 +49,28 @@ jobs:
       - name: Stamp build number
         run: echo "EXPO_PUBLIC_APP_BUILD=$(date +%s)" >> "$GITHUB_ENV"
 
+      - name: Signing key
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$OWN_KEY_SWITCH" = "1" ]; then
+            if [ "${#UPLOAD_STORE_PASSWORD}" -lt 16 ]; then
+              echo "::error::The app is signed with our own key now. Without the secret ANDROID_UPLOAD_PASSWORD (16+ characters) this build couldn't update anyone's phone."; exit 1
+            fi
+            bash scripts/ci/upload-key.sh
+            echo "EXPO_PUBLIC_OWN_KEY=1" >> "$GITHUB_ENV"
+            echo "SIGNING=own" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Still signed with the public React Native test key (OWN_KEY_SWITCH is off)."
+            echo "SIGNING=test" >> "$GITHUB_ENV"
+          fi
+
       - name: Generate Android project
         run: npx expo prebuild --platform android --no-install
+
+      - name: Sign release builds with our key
+        if: env.SIGNING == 'own'
+        run: python3 scripts/ci/play-signing.py
 
       - name: Build APK
         working-directory: android
@@ -91,7 +117,7 @@ jobs:
 
       - name: Write version.json
         run: |
-          printf '{"build": %s, "commit": "%s"}\n' "$EXPO_PUBLIC_APP_BUILD" "${GITHUB_SHA::7}" > version.json
+          printf '{"build": %s, "commit": "%s", "key": "%s"}\n' "$EXPO_PUBLIC_APP_BUILD" "${GITHUB_SHA::7}" "$SIGNING" > version.json
           cat version.json
 
       # Only main publishes. Run by hand on another branch, this is a build check and nothing goes live.

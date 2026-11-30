@@ -6,7 +6,6 @@ import { GoogleWebButton } from '../components/GoogleWebButton';
 import { Button, Field } from '../components/ui';
 import { friendly } from '../lib/errors';
 import { api, isDemo } from '../lib/api';
-import { previewOn } from '../lib/beta';
 import { GOOGLE_WEB_CLIENT_ID } from '../lib/googleConfig';
 import { googleIdToken } from '../lib/googleNative';
 import { useT } from '../lib/i18n';
@@ -50,7 +49,7 @@ export default function Login() {
   // fallback if Google's script can't load. Android: Google's account sheet.
   const showGoogle = googleOn(isDemo, user.isAdmin);
   const [gisFailed, setGisFailed] = useState(false);
-  const gis = Platform.OS === 'web' && !isDemo && GOOGLE_WEB_CLIENT_ID !== '' && previewOn(false) && !gisFailed;
+  const gis = Platform.OS === 'web' && !isDemo && GOOGLE_WEB_CLIENT_ID !== '' && !gisFailed; // everyone since 30 Nov
   const finishGoogle = (u: User) => {
     setUser(u);
     router.back();

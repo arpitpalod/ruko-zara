@@ -11,15 +11,28 @@ export const VERSION_URL = ANDROID_APK.replace(/[^/]+$/, 'version.json');
 
 export const isNewer = (remote: unknown, local: number) => typeof remote === 'number' && local > 0 && remote > local;
 
-/** True if a newer Android build is available. Never throws; false on web, dev builds or no internet. */
-export async function updateAvailable(): Promise<boolean> {
-  if (Platform.OS !== 'android' || !APP_BUILD) return false;
+/**
+ * Signed with our own key (from the key change, 30 Nov on). Builds before it used the public React Native test
+ * key, and Android won't update an app with one signed by a different key: those phones need a fresh install.
+ */
+export const OWN_KEY = process.env.EXPO_PUBLIC_OWN_KEY === '1';
+
+export type UpdateKind = 'none' | 'update' | 'reinstall';
+
+/** What the banner should say, from version.json (`key`: "own" once the published APK uses our key). */
+export function updateKind(v: { build?: unknown; key?: unknown } | null | undefined, local: number, ownKey: boolean): UpdateKind {
+  if (!isNewer(v?.build, local)) return 'none';
+  return v?.key === 'own' && !ownKey ? 'reinstall' : 'update';
+}
+
+/** Whether a newer Android build is out, and whether it needs a fresh install. Never throws; 'none' on web, dev builds or no internet. */
+export async function checkUpdate(): Promise<UpdateKind> {
+  if (Platform.OS !== 'android' || !APP_BUILD) return 'none';
   try {
     const res = await fetch(`${VERSION_URL}?t=${Date.now()}`, { headers: { 'Cache-Control': 'no-cache' } });
-    if (!res.ok) return false;
-    const v = await res.json();
-    return isNewer(v?.build, APP_BUILD);
+    if (!res.ok) return 'none';
+    return updateKind(await res.json(), APP_BUILD, OWN_KEY);
   } catch {
-    return false;
+    return 'none';
   }
 }

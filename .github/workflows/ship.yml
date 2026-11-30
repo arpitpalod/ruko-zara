@@ -112,6 +112,7 @@ jobs:
     permissions:
       contents: write
     uses: ./.github/workflows/android-apk.yml
+    secrets: inherit   # ANDROID_UPLOAD_PASSWORD unlocks our own signing key
 
   live-check:
     name: Check the live app
