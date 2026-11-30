@@ -23,6 +23,15 @@ export function rememberLoginFrom() {
   store()?.setItem(FROM, window.location.pathname + window.location.search);
 }
 
+/** Where the login screen was opened from, as a kind of page (for the event log). */
+export function loginFromKind(): string {
+  const from = web ? store()?.getItem(FROM) ?? '' : '';
+  if (/\/new\/?(\?|$)/.test(from)) return 'new';
+  if (/\/request\//.test(from)) return 'request';
+  if (/\/mine\/?(\?|$)/.test(from)) return 'mine';
+  return from ? 'feed' : 'unknown';
+}
+
 /** The page Google sends them back to: where they were, else the feed. */
 export function loginReturnUrl(basePath: string): string {
   const from = store()?.getItem(FROM);

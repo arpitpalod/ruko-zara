@@ -151,6 +151,10 @@ export function createSupabaseApi(url: string, key: string): Api {
       return 'redirecting';
     },
 
+    async track(visitor, session, events) {
+      await sb.rpc('track', { visitor, session, events });
+    },
+
     async signInWithGoogleToken(token, nonce) {
       await ensure().catch(() => {}); // a guest sign-in still running must not replace this later
       const session = (await sb.auth.getSession()).data.session;

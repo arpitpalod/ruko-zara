@@ -1,3 +1,5 @@
+jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+
 /// <reference types="jest" />
 // WhatsApp sharing must carry the whole message, not just the link.
 import { Linking, Platform } from 'react-native';

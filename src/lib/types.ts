@@ -116,6 +116,8 @@ export interface Api {
    * someone's, it signs in to that account. `nonce` is the raw value whose hash Google put in the token.
    */
   signInWithGoogleToken(token: string, nonce?: string): Promise<User>;
+  /** Our own event log (lib/track.ts). Never throws to the screen: callers ignore failures. */
+  track(visitor: string, session: string, events: import('./track').TrackEvent[]): Promise<void>;
   /** The shop link's product name and photo (null when it couldn't be checked at all). */
   linkPreview(url: string): Promise<LinkPreview | null>;
   /** Deletes the account and all its data, then starts a fresh anonymous session. */

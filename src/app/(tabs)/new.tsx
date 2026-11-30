@@ -14,6 +14,7 @@ import { useT } from '../../lib/i18n';
 import { requireLogin, useUser } from '../../lib/session';
 import { M, T } from '../../lib/theme';
 import { CATEGORIES, DURATIONS, type LinkPreview } from '../../lib/types';
+import { track, trackOnce } from '../../lib/track';
 
 const DRAFT = 'rz.newDraft';
 const PENDING = 'rz.postAfterLogin';
@@ -130,8 +131,11 @@ export default function NewRequest() {
     }
     if (user.id) lastPerson.current = user.id;
   }, [user.id, user.email]);
+  // Event log: the first time each field gets something typed in, per app open (never what was typed).
+  const typed = (field: string) => trackOnce(`new_field:${field}`, 'new_field', { field });
   useFocusEffect(
     useCallback(() => {
+      track('new_open');
       // Back from the login screen without signing in. (Not while the page is still starting up: after
       // Google, the person arrives here before their sign-in has finished loading.)
       if (user.id && !user.email) {
@@ -178,29 +182,29 @@ export default function NewRequest() {
         <Text style={s.lead}>{t('new.lead')}</Text>
 
         <Field label={t('new.item')}>
-          <Input value={item} onChangeText={setItem} placeholder={t('new.itemPh')} maxLength={80} />
+          <Input value={item} onChangeText={(v) => { typed('item'); setItem(v); }} placeholder={t('new.itemPh')} maxLength={80} />
         </Field>
 
         <Field label={t('new.price')}>
-          <Input value={price} onChangeText={(t) => setPrice(t.replace(/\D/g, '').slice(0, 8))} placeholder="e.g. 8999" keyboardType="number-pad" />
+          <Input value={price} onChangeText={(v) => { typed('price'); setPrice(v.replace(/\D/g, '').slice(0, 8)); }} placeholder="e.g. 8999" keyboardType="number-pad" />
           {priceNum > 0 ? <Text style={s.hint}>{inr(priceNum)}</Text> : null}
         </Field>
 
         <Field label={t('new.category')}>
           <View style={s.chips}>
             {CATEGORIES.map((c) => (
-              <Chip key={c} label={catLabel(c, t)} selected={category === c} onPress={() => setCategory(c)} />
+              <Chip key={c} label={catLabel(c, t)} selected={category === c} onPress={() => { typed('category'); setCategory(c); }} />
             ))}
           </View>
         </Field>
 
         <Field label={t('new.reason')}>
-          <Input style={s.multi} value={reason} onChangeText={setReason} placeholder={t('new.reasonPh')} multiline maxLength={500} />
+          <Input style={s.multi} value={reason} onChangeText={(v) => { typed('reason'); setReason(v); }} placeholder={t('new.reasonPh')} multiline maxLength={500} />
           <Text style={s.hint}>{reason.trim().length < 10 ? t('new.reasonMin', { n: reason.trim().length }) : `${reason.length}/500`}</Text>
         </Field>
 
         <Field label={t('new.alt')}>
-          <Input value={alternative} onChangeText={setAlternative} placeholder={t('new.altPh')} maxLength={200} />
+          <Input value={alternative} onChangeText={(v) => { typed('alternative'); setAlternative(v); }} placeholder={t('new.altPh')} maxLength={200} />
         </Field>
 
         <Field label={t('new.duration')}>
@@ -220,7 +224,10 @@ export default function NewRequest() {
         <Field label={t('new.link')}>
           <Input
             value={linkText}
-            onChangeText={setLinkText}
+            onChangeText={(v) => {
+              typed('link');
+              setLinkText(v);
+            }}
             placeholder={t('new.linkPh')}
            
             autoCapitalize="none"

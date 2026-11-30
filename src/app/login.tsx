@@ -11,10 +11,11 @@ import { googleIdToken } from '../lib/googleNative';
 import { useT } from '../lib/i18n';
 import { LEGAL, WEB_BASE, openLink } from '../lib/legal';
 import { GOOGLE_FAILED } from '../lib/googleReturn';
-import { googleOn, loginReturnUrl } from '../lib/loginReturn';
+import { googleOn, loginFromKind, loginReturnUrl } from '../lib/loginReturn';
 import { useSession } from '../lib/session';
 import { M, R, T } from '../lib/theme';
 import type { CodeMode, User } from '../lib/types';
+import { track } from '../lib/track';
 
 /** Email login with a one-time code. An anonymous user keeps their requests and votes. */
 export default function Login() {
@@ -32,6 +33,7 @@ export default function Login() {
 
   const send = async () => {
     if (!validEmail || busy) return;
+    track('login_method', { method: 'email' });
     setBusy(true);
     setErr(null);
     try {
@@ -55,6 +57,7 @@ export default function Login() {
     router.back();
   };
   const googleToken = async (token: string, nonce?: string) => {
+    track('login_method', { method: 'google' });
     setBusy(true);
     setGoogleErr(null);
     try {
@@ -65,6 +68,9 @@ export default function Login() {
     }
   };
   useEffect(() => {
+    track('login_open', { from: loginFromKind() });
+  }, []);
+  useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.sessionStorage.getItem(GOOGLE_FAILED)) return;
     window.sessionStorage.removeItem(GOOGLE_FAILED);
     setGoogleErr(t('login.googleFailed'));
@@ -72,6 +78,7 @@ export default function Login() {
   }, []);
   const google = async () => {
     if (busy) return;
+    track('login_method', { method: 'google' });
     setBusy(true);
     setGoogleErr(null);
     try {

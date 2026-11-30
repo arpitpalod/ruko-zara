@@ -5,6 +5,7 @@ import { copyText, prepareImage, shareImage } from '../lib/shareImage';
 import { R, T } from '../lib/theme';
 import { Share2 } from './Icon';
 import { Button } from './ui';
+import { track } from '../lib/track';
 
 /**
  * A preview of a Story-shaped card with one Share button. The image is made as soon as the preview
@@ -39,6 +40,7 @@ export function ShareCardModal(p: {
   }, [p.file]);
 
   const share = async () => {
+    track('share_tap', { kind: p.file.replace(/\.png$/, '').slice(0, 30) });
     setBusy(true);
     setNote(null);
     const copied = p.copy ? copyText(p.copy) : Promise.resolve(false); // same tap: allowed everywhere

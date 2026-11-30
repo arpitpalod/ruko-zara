@@ -9,6 +9,7 @@ import { verdictOf } from '../lib/verdict';
 import { ChevronDown, CircleCheck, CirclePlus, IconText, PartyPopper, ShoppingBag } from './Icon';
 import { ChoiceGrid } from './ChoiceGrid';
 import { Button, Card, Chip } from './ui';
+import { track } from '../lib/track';
 
 /** "Voting closed on X: 72% said Skip it. Did you buy it?" Asked once per arzi; also answerable in My requests. */
 export function DecideCard({ r, onAnswer }: { r: FeedItem; onAnswer: (o: Outcome | null) => void }) {
@@ -115,7 +116,11 @@ export function PostNudge({
           </View>
           <View style={s.pair}>
             <Pressable
-              onPress={() => (cat ? go(cat) : setOpen((o) => !o))}
+              onPress={() => {
+                track('nudge_ask', { action: cat ? 'ask' : open ? 'close' : 'open' });
+                if (cat) go(cat);
+                else setOpen((o) => !o);
+              }}
               accessibilityRole="button"
               testID="nudge-ask"
               style={({ pressed }) => [s.half, s.left, { backgroundColor: M.primary, opacity: pressed ? 0.85 : 1 }]}
@@ -129,7 +134,10 @@ export function PostNudge({
               )}
             </Pressable>
             <Pressable
-              onPress={onDismiss}
+              onPress={() => {
+                track('nudge_ask', { action: 'not_now' });
+                onDismiss();
+              }}
               accessibilityRole="button"
               testID="nudge-later"
               style={({ pressed }) => [s.half, s.right, s.quiet, { backgroundColor: pressed ? M.surfaceContainerLow : M.surfaceContainerLowest }]}
@@ -180,8 +188,8 @@ export function NextCard({ onMore }: { onMore: () => void }) {
       <IconText icon={CircleCheck} size={18} color={M.yes} style={{ ...T.titleSmall, color: M.onSurface }}>
         {t('next.done')}
       </IconText>
-      <Button label={t('next.more')} size="lg" block onPress={onMore} testID="next-more" />
-      <Button label={t('next.post')} icon={CirclePlus} variant="outlined" size="lg" block onPress={() => router.push('/new')} testID="next-post" />
+      <Button label={t('next.more')} size="lg" block onPress={() => { track('next_card', { action: 'more' }); onMore(); }} testID="next-more" />
+      <Button label={t('next.post')} icon={CirclePlus} variant="outlined" size="lg" block onPress={() => { track('next_card', { action: 'post' }); router.push('/new'); }} testID="next-post" />
     </Card>
   );
 }

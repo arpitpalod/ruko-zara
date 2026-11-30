@@ -1,3 +1,4 @@
+import json
 import re
 
 from conftest import BASE, open_app
@@ -740,3 +741,36 @@ def test_log_out_and_back_in(page):
     _verify_email(page)
     page.get_by_text("Verified: tester@example.com").wait_for()
     page.get_by_text("Sneakers (limited drop)").first.wait_for()
+
+
+def test_event_log_follows_the_journey_without_what_was_typed(page):
+    page.goto(BASE + "/?src=wa")
+    page.get_by_text("English", exact=True).click()
+    page.get_by_test_id("intro-go").click()
+    page.get_by_text("Buy it", exact=True).first.click()
+    page.get_by_text("You need it", exact=True).first.click()
+    page.wait_for_timeout(800)
+    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Secret blender gift")
+    page.get_by_placeholder("e.g. 8999").fill("2499")
+    page.get_by_placeholder("Need or want? What happened to the old one?").fill("Old one broke, I make smoothies daily")
+    page.get_by_text("Send request", exact=True).click()
+    page.get_by_placeholder("you@email.com").fill("tester@example.com")
+    page.get_by_text("Send code", exact=True).click()
+    page.get_by_placeholder("Code").fill("123456")
+    page.get_by_text("Verify", exact=True).click()
+    page.get_by_text("Secret blender gift").first.wait_for()
+    page.evaluate("async () => { await window.__rzFlush(); await window.__rzFlush(); }")
+    ev = page.evaluate("window.__rzEvents || []")
+    names = [e["n"] for e in ev]
+    for n in ["app_open", "language_picked", "interests_skipped", "feed_seen", "vote_open", "vote_cast",
+              "new_open", "new_field", "login_open", "login_method", "login_done", "post_sent"]:
+        assert n in names, (n, names)
+    opened = next(e for e in ev if e["n"] == "app_open")["p"]
+    assert opened["src"] == "wa" and opened["returning"] is False, opened
+    assert {e["p"]["field"] for e in ev if e["n"] == "new_field"} >= {"item", "price", "reason"}
+    assert next(e for e in ev if e["n"] == "login_open")["p"]["from"] == "new"
+    assert len({e["visitor"] for e in ev}) == 1, "one phone, one id"
+    sent = json.dumps(ev)
+    for private in ["Secret blender", "smoothies", "tester@example.com", "2499"]:
+        assert private not in sent, f"{private} was sent"

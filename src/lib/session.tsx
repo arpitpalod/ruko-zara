@@ -5,7 +5,8 @@ import { GOOGLE_FAILED } from './googleReturn';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from './api';
 import { rememberLoginFrom } from './loginReturn';
-import { rememberSource, sendSourceOnce } from './source';
+import { rememberSource, sendSourceOnce, sourceNow } from './source';
+import { isReturning, track } from './track';
 import type { User } from './types';
 
 const Ctx = createContext<{ user: User; setUser: (u: User) => void } | null>(null);
@@ -44,6 +45,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User>(SIGNING_IN);
 
   useEffect(() => {
+    isReturning().then((returning) => {
+      const web = Platform.OS === 'web' && typeof window !== 'undefined';
+      track('app_open', {
+        returning,
+        platform: Platform.OS,
+        device: web ? (window.innerWidth < 768 ? 'phone' : 'desktop') : 'phone',
+        src: sourceNow(),
+        arrival: web ? (/\/request\//.test(window.location.pathname) ? 'request' : 'feed') : 'app',
+      });
+    });
     const remembered = rememberSource(); // ?src=… on the link they opened
     const signedIn = (u: User) => {
       setUser(u);

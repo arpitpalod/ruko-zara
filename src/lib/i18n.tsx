@@ -4,6 +4,7 @@ import { Platform, Pressable, Text, View } from 'react-native';
 import { langFromLink } from './langFromLink';
 import { M, R, T } from './theme';
 import { Logo } from '../components/Logo';
+import { track } from './track';
 
 /**
  * All app text lives here — one dictionary per language, same keys.
@@ -807,7 +808,15 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, []);
 
   if (!loaded) return null;
-  if (!lang) return <LanguagePicker onPick={setLang} />;
+  if (!lang)
+    return (
+      <LanguagePicker
+        onPick={(l) => {
+          track('language_picked', { lang: l });
+          setLang(l);
+        }}
+      />
+    );
 
   return <Ctx.Provider value={{ lang, setLang, t: translate(lang) }}>{children}</Ctx.Provider>;
 }

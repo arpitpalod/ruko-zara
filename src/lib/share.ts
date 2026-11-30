@@ -1,5 +1,6 @@
 import { Linking, Platform } from 'react-native';
 import { WEB_BASE } from './legal';
+import { track } from './track';
 
 /**
  * Public web link to one request — opens in any browser, no install needed. `src` tags where the
@@ -20,6 +21,7 @@ const waWeb = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}
  * - Desktop / anything else: WhatsApp's wa.me page.
  */
 export const shareOnWhatsApp = (text: string) => {
+  track('share_tap', { kind: 'whatsapp' });
   if (Platform.OS === 'web') {
     const nav = typeof navigator !== 'undefined' ? navigator : undefined;
     const phone = !!nav && /Android|iPhone|iPad|iPod/i.test(nav.userAgent);

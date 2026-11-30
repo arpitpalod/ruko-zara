@@ -10,6 +10,7 @@ import { REASONS, sideOf, type ReasonCount, type VoteReason } from '../lib/reaso
 import { useUser } from '../lib/session';
 import { M, R, T } from '../lib/theme';
 import type { FeedItem, Verdict } from '../lib/types';
+import { track } from '../lib/track';
 
 interface Props {
   r: FeedItem;
@@ -145,7 +146,7 @@ export function RequestCard({ r: real, meId, onVote, onPress, full, authorBanned
             active={r.my_vote === 'approve'}
             open={picking === 'approve'}
             c={{ bg: M.yesContainer, fg: M.onYesContainer, solid: M.yes }}
-            onPress={() => setPicking((p) => (p === 'approve' ? null : 'approve'))}
+            onPress={() => setPicking((p) => (p === 'approve' ? null : (track('vote_open', { side: 'yes' }), 'approve')))}
           />
           <VoteBtn
             label={t('card.no')}
@@ -154,7 +155,7 @@ export function RequestCard({ r: real, meId, onVote, onPress, full, authorBanned
             active={r.my_vote === 'reject'}
             open={picking === 'reject'}
             c={{ bg: M.noContainer, fg: M.onNoContainer, solid: M.no }}
-            onPress={() => setPicking((p) => (p === 'reject' ? null : 'reject'))}
+            onPress={() => setPicking((p) => (p === 'reject' ? null : (track('vote_open', { side: 'no' }), 'reject')))}
           />
         </View>
       ) : null}

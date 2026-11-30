@@ -238,6 +238,11 @@ export const mockApi: Api = {
     if (/amazon|amzn/.test(site)) return delay({ allowed: true, site, title: 'Sony WH-1000XM5 Wireless Noise Cancelling Headphones', image: DEMO_PRODUCT });
     return delay({ allowed: true, site, title: null, image: null });
   },
+  async track(visitor: string, session: string, events: import('./track').TrackEvent[]) {
+    // Demo: kept on the page so the browser tests can check which events were sent.
+    const g = globalThis as unknown as { __rzEvents?: { visitor: string; session: string; n: string; p: object }[] };
+    g.__rzEvents = [...(g.__rzEvents ?? []), ...events.map((e) => ({ visitor, session, ...e }))];
+  },
   async signInWithGoogleToken() {
     ME.email = 'demo.google@gmail.com';
     ME.id = 'me';

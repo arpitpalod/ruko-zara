@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { track } from './track';
 
 /** Categories the person cares about; their feed shows these first. Remembered on this device. */
 const KEY = 'ruko-zara.interests';
@@ -85,6 +86,8 @@ export function useInterests() {
     (picks: string[]) => {
       setAsked(true);
       AsyncStorage.setItem(ASKED, '1').catch(() => {});
+      if (picks.length) track('interests_done', { count: picks.length });
+      else track('interests_skipped');
       if (picks.length) save(picks, 'user');
     },
     [save],

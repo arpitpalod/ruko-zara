@@ -42,6 +42,12 @@ export function sourceFrom(search: string, referrer: string, ownHost: string): s
   return null;
 }
 
+/** The source of this visit (website only), for the event log. */
+export function sourceNow(): string | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  return sourceFrom(window.location.search, document.referrer, window.location.hostname);
+}
+
 /** On the website: remember the first source seen on this phone. */
 export async function rememberSource(): Promise<void> {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;

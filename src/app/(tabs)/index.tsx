@@ -22,6 +22,7 @@ import { dismissPostNudge, loadNudgeState, markAsked, noteNewVote, shouldShowPos
 import { refreshMine, useMine } from '../../lib/savings';
 import type { VoteReason } from '../../lib/reasons';
 import { CATEGORIES, type FeedItem, type Outcome, type Verdict } from '../../lib/types';
+import { trackOnce } from '../../lib/track';
 
 type Tab = 'open' | 'closed';
 
@@ -84,6 +85,7 @@ export default function Feed() {
         // A fresh list: the "post yours" card finds its place again.
         nudgeAnchor.current = null;
         setLastVoted(null);
+        if (rows.length) trackOnce(`feed_seen:${which}`, 'feed_seen', { tab: which, items: rows.length });
         // Trending order, fixed at load so cards don't jump while someone votes.
         const now = Date.now();
         setScore(new Map(rows.map((r) => [r.id, trendScore(r, now)])));
