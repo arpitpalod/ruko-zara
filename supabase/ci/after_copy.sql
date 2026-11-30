@@ -12,3 +12,7 @@ drop trigger if exists recount_votes_on_verify on auth.users;
 create trigger recount_votes_on_verify after update of is_anonymous on auth.users
   for each row when (old.is_anonymous and not new.is_anonymous)
   execute function private.recount_after_verify();
+
+-- Deleting an account deletes its events (live: trigger on auth.users, 30 Nov; supabase/history/events.sql).
+drop trigger if exists forget_events on auth.users;
+create trigger forget_events after delete on auth.users for each row execute function private.forget_events();

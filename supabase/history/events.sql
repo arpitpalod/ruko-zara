@@ -8,6 +8,7 @@
 -- * Kept 60 days (pg_cron job in supabase/live-only/events_cleanup_cron.sql).
 -- * private.event_funnel / private.event_sources: the numbers for the daily report.
 -- * Deleting an account deletes its events (trigger on auth.users; repeated in supabase/ci/after_copy.sql).
+-- Live 30 Nov 2026, 23:32 IST (Arpit approved). Cleanup: pg_cron job 6 'events-cleanup'.
 
 create table if not exists private.events (
   id bigint generated always as identity primary key,

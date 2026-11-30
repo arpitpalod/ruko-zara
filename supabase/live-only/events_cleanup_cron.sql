@@ -1,4 +1,4 @@
--- Event log retention (30 Nov): keep 60 days. Live database only (the test copy has no pg_cron).
+-- Event log retention (30 Nov): keep 60 days. Scheduled on live 30 Nov (job 6). Live database only (the test copy has no pg_cron).
 select cron.schedule(
   'events-cleanup',
   '40 22 * * *',  -- 04:10 IST
