@@ -21,6 +21,7 @@ create table if not exists private.events (
 create index if not exists events_at on private.events (at);
 create index if not exists events_visitor_at on private.events (visitor, at);
 create index if not exists events_name_at on private.events (name, at);
+create index if not exists events_user on private.events (user_id) where user_id is not null; -- deleting an account
 
 create table if not exists private.event_days (
   day date primary key,
