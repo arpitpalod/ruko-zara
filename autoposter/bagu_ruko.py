@@ -169,7 +169,7 @@ def scene(t):
         text(d, "₹14,999 bache.", 360, 118, 66, GOLD, scale=pop(t, T_STAMP + .4))
     else:
         u = t - T_MILO
-        text(d, "Milo Bagu.", 360, 240, 110, OR, scale=pop(u, .35))
+        text(d, "Meet Bagu.", 360, 240, 110, OR, scale=pop(u, .35))
         text(d, "Har ‘Buy now’ se pehle,", 360, 985, 48, WH, 800, scale=pop(u, .9))
         text(d, "ek ‘Ruko!’", 360, 1050, 58, OR, 900, scale=pop(u, 1.2))
 
