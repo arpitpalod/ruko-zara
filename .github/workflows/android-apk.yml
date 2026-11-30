@@ -18,6 +18,10 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL || 'https://ehptarxgjmtbrxerwxim.supabase.co' }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_zzkKt2NP7Ik8PDgaayC9jw_--3SFuTl' }}
       EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.EXPO_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGGbTOnIdnDDerME' }}
+      # Google's web client ID: public by design (it's in every Google sign-in link). The secret is only in Supabase.
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '869490663712-ocdimlbq6490e7gn2e9neh9u1p1t69k3.apps.googleusercontent.com' }}
+      # Google sign-in in the Android app: switch on ('1') once Google Cloud has the Android client for this app's signing key.
+      EXPO_PUBLIC_ANDROID_GOOGLE: ''
       EXPO_NO_TELEMETRY: 1
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +49,33 @@ jobs:
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a  # real phones only: smaller download
+
+      # Nobody on the team has an Android phone: open the app on an emulator before anything is published.
+      # The APK is for ARM phones; the x86_64 emulator image (Android 14, Google APIs) runs ARM apps by translation.
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: The app opens on an Android phone (emulator)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: bash scripts/ci/android-smoke.sh android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Keep the emulator's screenshot and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-smoke
+          path: android-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Write version.json
         run: |

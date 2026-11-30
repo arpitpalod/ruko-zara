@@ -20,5 +20,15 @@ export function googleOutcome(q: URLSearchParams): GoogleOutcome | null {
   return 'failed';
 }
 
+/**
+ * Signing in with a Google token (Google's own button on the website, the account sheet on Android):
+ * whether the error means "that Google account is already another Ruko Zara account", so we sign in to it.
+ */
+export function alreadyTaken(e: { code?: string; message?: string } | null | undefined): boolean {
+  if (!e) return false;
+  if (['identity_already_exists', 'email_exists', 'user_already_exists'].includes(e.code ?? '')) return true;
+  return /already (linked|exists|registered|in use|been registered)/i.test(e.message ?? '');
+}
+
 /** Kept for the next screen (the page reloads on the way back). */
 export const GOOGLE_FAILED = 'rz.googleFailed';

@@ -1,4 +1,4 @@
-import { googleOutcome } from '../googleReturn';
+import { alreadyTaken, googleOutcome } from '../googleReturn';
 
 const q = (s: string) => new URLSearchParams(s);
 
@@ -16,5 +16,20 @@ describe('coming back from Google', () => {
   });
   it('no error, nothing to do', () => {
     expect(googleOutcome(q('code=abc'))).toBeNull();
+  });
+});
+
+
+describe('Google token sign-in: when to switch to the existing account', () => {
+  it('switches only when that Google account is already someone else\'s', () => {
+    expect(alreadyTaken({ code: 'identity_already_exists', message: 'Identity is already linked to another user' })).toBe(true);
+    expect(alreadyTaken({ code: 'email_exists', message: '' })).toBe(true);
+    expect(alreadyTaken({ message: 'A user with this email address has already been registered' })).toBe(true);
+  });
+  it('stays put for anything else (a guest never loses their votes to a failed sign-in)', () => {
+    expect(alreadyTaken(null)).toBe(false);
+    expect(alreadyTaken({ code: 'bad_jwt', message: 'invalid JWT: token has expired' })).toBe(false);
+    expect(alreadyTaken({ message: 'Nonces mismatch' })).toBe(false);
+    expect(alreadyTaken({ message: 'captcha protection: request disallowed' })).toBe(false);
   });
 });

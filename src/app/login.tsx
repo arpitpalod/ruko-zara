@@ -2,21 +2,25 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GoogleButton } from '../components/GoogleButton';
+import { GoogleWebButton } from '../components/GoogleWebButton';
 import { Button, Field } from '../components/ui';
 import { friendly } from '../lib/errors';
 import { api, isDemo } from '../lib/api';
+import { previewOn } from '../lib/beta';
+import { GOOGLE_WEB_CLIENT_ID } from '../lib/googleConfig';
+import { googleIdToken } from '../lib/googleNative';
 import { useT } from '../lib/i18n';
 import { LEGAL, WEB_BASE, openLink } from '../lib/legal';
 import { GOOGLE_FAILED } from '../lib/googleReturn';
 import { googleOn, loginReturnUrl } from '../lib/loginReturn';
 import { useSession } from '../lib/session';
 import { M, R, T } from '../lib/theme';
-import type { CodeMode } from '../lib/types';
+import type { CodeMode, User } from '../lib/types';
 
 /** Email login with a one-time code. An anonymous user keeps their requests and votes. */
 export default function Login() {
   const { user, setUser } = useSession();
-  const { t } = useT();
+  const { t, lang } = useT();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [mode, setMode] = useState<CodeMode | null>(null);
@@ -41,8 +45,26 @@ export default function Login() {
     }
   };
 
-  // Google (website): a guest's account gets the Google sign-in added, so their votes and arzi stay theirs.
+  // Google: a guest's account gets the Google sign-in added, so their votes and arzi stay theirs.
+  // Website: Google's own button (it names our site, not supabase.co); the redirect sign-in stays as the
+  // fallback if Google's script can't load. Android: Google's account sheet.
   const showGoogle = googleOn(isDemo, user.isAdmin);
+  const [gisFailed, setGisFailed] = useState(false);
+  const gis = Platform.OS === 'web' && !isDemo && GOOGLE_WEB_CLIENT_ID !== '' && previewOn(false) && !gisFailed;
+  const finishGoogle = (u: User) => {
+    setUser(u);
+    router.back();
+  };
+  const googleToken = async (token: string, nonce?: string) => {
+    setBusy(true);
+    setGoogleErr(null);
+    try {
+      finishGoogle(await api.signInWithGoogleToken(token, nonce));
+    } catch (e: any) {
+      setGoogleErr(friendly(e, t));
+      setBusy(false);
+    }
+  };
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.sessionStorage.getItem(GOOGLE_FAILED)) return;
     window.sessionStorage.removeItem(GOOGLE_FAILED);
@@ -54,10 +76,14 @@ export default function Login() {
     setBusy(true);
     setGoogleErr(null);
     try {
+      if (Platform.OS !== 'web') {
+        const token = await googleIdToken();
+        if (!token) return setBusy(false); // they backed out of Google's sheet
+        return finishGoogle(await api.signInWithGoogleToken(token));
+      }
       const r = await api.signInWithGoogle(loginReturnUrl(new URL(WEB_BASE).pathname));
       if (r === 'redirecting') return; // off to Google; the page comes back signed in
-      setUser(r);
-      router.back();
+      finishGoogle(r);
     } catch (e: any) {
       setGoogleErr(friendly(e, t));
       setBusy(false);
@@ -88,7 +114,16 @@ export default function Login() {
           <>
             {showGoogle ? (
               <>
-                <GoogleButton label={t('login.google')} onPress={google} disabled={busy} />
+                {gis ? (
+                  <GoogleWebButton
+                    locale={lang === 'hi' ? 'hi' : 'en'}
+                    disabled={busy}
+                    onToken={googleToken}
+                    onUnavailable={() => setGisFailed(true)}
+                  />
+                ) : (
+                  <GoogleButton label={t('login.google')} onPress={google} disabled={busy} />
+                )}
                 {googleErr ? <Text style={s.err}>{googleErr}</Text> : null}
                 <Text style={s.or}>{t('login.orEmail')}</Text>
               </>

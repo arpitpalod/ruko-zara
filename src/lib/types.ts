@@ -110,6 +110,12 @@ export interface Api {
    * account). Leaves the site and returns to `returnTo` already signed in ('redirecting'); the demo signs in at once.
    */
   signInWithGoogle(returnTo: string): Promise<User | 'redirecting'>;
+  /**
+   * Sign in with a Google ID token (Google's own button on the website, the account sheet on Android).
+   * A guest gets Google added to their account (votes and arzi stay); if that Google account is already
+   * someone's, it signs in to that account. `nonce` is the raw value whose hash Google put in the token.
+   */
+  signInWithGoogleToken(token: string, nonce?: string): Promise<User>;
   /** The shop link's product name and photo (null when it couldn't be checked at all). */
   linkPreview(url: string): Promise<LinkPreview | null>;
   /** Deletes the account and all its data, then starts a fresh anonymous session. */

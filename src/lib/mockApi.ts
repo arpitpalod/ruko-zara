@@ -238,6 +238,11 @@ export const mockApi: Api = {
     if (/amazon|amzn/.test(site)) return delay({ allowed: true, site, title: 'Sony WH-1000XM5 Wireless Noise Cancelling Headphones', image: DEMO_PRODUCT });
     return delay({ allowed: true, site, title: null, image: null });
   },
+  async signInWithGoogleToken() {
+    ME.email = 'demo.google@gmail.com';
+    ME.id = 'me';
+    return delay({ ...ME });
+  },
   async signInWithGoogle() {
     ME.email = 'demo.google@gmail.com';
     ME.id = 'me';

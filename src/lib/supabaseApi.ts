@@ -1,7 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
-import { GOOGLE_FAILED, googleOutcome } from './googleReturn';
+import { GOOGLE_FAILED, alreadyTaken, googleOutcome } from './googleReturn';
 import { AppState, Platform } from 'react-native';
 import { getCaptchaToken, wantCaptcha } from './captcha';
 import type { ReasonCount } from './reasons';
@@ -149,6 +149,26 @@ export function createSupabaseApi(url: string, key: string): Api {
         : await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnTo } });
       if (r.error) throw new Error(r.error.message);
       return 'redirecting';
+    },
+
+    async signInWithGoogleToken(token, nonce) {
+      await ensure().catch(() => {}); // a guest sign-in still running must not replace this later
+      const session = (await sb.auth.getSession()).data.session;
+      // Each call needs its own bot-check token (they're single-use).
+      const creds = async () => {
+        wantCaptcha();
+        const captchaToken = await getCaptchaToken().catch(() => undefined);
+        return { provider: 'google' as const, token, nonce, options: { captchaToken } };
+      };
+      if (session?.user?.is_anonymous) {
+        const linked = await sb.auth.linkIdentity(await creds());
+        if (!linked.error && linked.data.user) return toUser(linked.data.user);
+        if (!alreadyTaken(linked.error)) throw new Error(linked.error?.message ?? 'Google sign-in failed');
+        // That Google account is already someone's: sign in to it, as with an email that already has an account.
+      }
+      const r = await sb.auth.signInWithIdToken(await creds());
+      if (r.error || !r.data.user) throw new Error(r.error?.message ?? 'Google sign-in failed');
+      return toUser(r.data.user);
     },
 
     async linkPreview(url) {

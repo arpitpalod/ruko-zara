@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Does the Android app open? Runs inside the emulator step of android-apk.yml (no Android phone on the team).
+# Installs the APK, opens it, waits, and fails if it crashed, isn't running, or never drew its first screen.
+set -u
+APK="$1"
+PKG=com.rukozara.app
+OUT=android-smoke
+mkdir -p "$OUT"
+
+adb install -r "$APK" || { echo "::error::The APK did not install on the emulator"; exit 1; }
+adb logcat -c
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
+
+# The first screen (language picker or feed) shows one of these. Give a cold start up to 90 s.
+found=""
+for _ in $(seq 1 30); do
+  sleep 3
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  if grep -qiE 'English|Hinglish|ruko zara|Buy it|Le le' "$OUT/ui.xml" 2>/dev/null; then found=yes; break; fi
+  adb shell pidof "$PKG" >/dev/null || break
+done
+
+adb exec-out screencap -p > "$OUT/first-screen.png" || true
+adb logcat -d > "$OUT/logcat.txt" || true
+
+if grep -qE "FATAL EXCEPTION|AndroidRuntime: Process: $PKG" "$OUT/logcat.txt"; then
+  echo "::error::The app crashed on opening"; grep -A30 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -60; exit 1
+fi
+if ! adb shell pidof "$PKG" >/dev/null; then
+  echo "::error::The app is not running after opening"; tail -80 "$OUT/logcat.txt"; exit 1
+fi
+if [ -z "$found" ]; then
+  echo "::error::The app opened but its first screen never appeared"; grep -E "ReactNativeJS|ReactNative" "$OUT/logcat.txt" | tail -40; exit 1
+fi
+echo "The app opened and drew its first screen."
+grep -E "ReactNativeJS.*(Error|Exception)" "$OUT/logcat.txt" | head -20 || true

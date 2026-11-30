@@ -37,6 +37,8 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: ${{ inputs.target != 'dev' && (vars.EXPO_PUBLIC_SUPABASE_URL || 'https://ehptarxgjmtbrxerwxim.supabase.co') || '' }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ inputs.target != 'dev' && (vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_zzkKt2NP7Ik8PDgaayC9jw_--3SFuTl') || '' }}
       EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ inputs.target != 'dev' && (vars.EXPO_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGGbTOnIdnDDerME') || '' }}
+      # Google's web client ID: public by design (it's in every Google sign-in link). The secret is only in Supabase.
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ inputs.target != 'dev' && (vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '869490663712-ocdimlbq6490e7gn2e9neh9u1p1t69k3.apps.googleusercontent.com') || '' }}
       EXPO_NO_TELEMETRY: 1
     steps:
       - uses: actions/checkout@v4

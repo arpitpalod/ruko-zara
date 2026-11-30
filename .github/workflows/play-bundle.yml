@@ -27,6 +27,9 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL || 'https://ehptarxgjmtbrxerwxim.supabase.co' }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_zzkKt2NP7Ik8PDgaayC9jw_--3SFuTl' }}
       EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.EXPO_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGGbTOnIdnDDerME' }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '869490663712-ocdimlbq6490e7gn2e9neh9u1p1t69k3.apps.googleusercontent.com' }}
+      # Google sign-in in the Play version: needs the Play app-signing key's SHA-1 in Google Cloud first.
+      EXPO_PUBLIC_ANDROID_GOOGLE: ''
       # EXPO_PUBLIC_APP_BUILD stays unset: no "download the new APK" banner, Play updates the app itself.
       EXPO_NO_TELEMETRY: 1
       UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
