@@ -61,6 +61,7 @@ jobs:
           ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
           mv app/build/outputs/apk/release/app-release.apk ../dist-apk/emulator.apk
           cp ../dist-apk/app-release.apk app/build/outputs/apk/release/app-release.apk
+          ./gradlew --stop   # free the runner's memory for the emulator (30 Nov: "fork failed: Out of memory")
 
       - name: Allow the emulator to use KVM
         run: |
@@ -75,6 +76,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          ram-size: 4096M
           emulator-boot-timeout: 900
           script: bash scripts/ci/android-smoke.sh dist-apk/emulator.apk
 

@@ -7,17 +7,26 @@ PKG=com.rukozara.app
 OUT=android-smoke
 mkdir -p "$OUT"
 
+# A freshly booted Google APIs image is busy for a while (updates, indexing); let it settle.
+sleep 45
 adb install -r "$APK" || { echo "::error::The APK did not install on the emulator"; exit 1; }
-adb logcat -c
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
 
 # The first screen (language picker or feed) shows one of these. Give a cold start up to 90 s.
+# Two tries: the first open on a just-booted emulator can be killed for memory (30 Nov), which isn't the app's fault.
 found=""
-for _ in $(seq 1 30); do
-  sleep 3
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
-  if grep -qiE 'English|Hinglish|ruko zara|Buy it|Le le' "$OUT/ui.xml" 2>/dev/null; then found=yes; break; fi
-  adb shell pidof "$PKG" >/dev/null || break
+for attempt in 1 2; do
+  adb logcat -c
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
+  for _ in $(seq 1 30); do
+    sleep 3
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+    if grep -qiE 'English|Hinglish|ruko zara|Buy it|Le le' "$OUT/ui.xml" 2>/dev/null; then found=yes; break; fi
+    adb shell pidof "$PKG" >/dev/null || break
+  done
+  [ -n "$found" ] && break
+  adb logcat -d | grep -q "FATAL EXCEPTION" && break   # a real crash: don't retry
+  echo "Try $attempt didn't show the first screen; trying again."
 done
 
 adb exec-out screencap -p > "$OUT/first-screen.png" || true
