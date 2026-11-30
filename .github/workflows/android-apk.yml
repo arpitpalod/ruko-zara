@@ -20,8 +20,9 @@ jobs:
       EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.EXPO_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGGbTOnIdnDDerME' }}
       # Google's web client ID: public by design (it's in every Google sign-in link). The secret is only in Supabase.
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '869490663712-ocdimlbq6490e7gn2e9neh9u1p1t69k3.apps.googleusercontent.com' }}
-      # Google sign-in in the Android app: switch on ('1') once Google Cloud has the Android client for this app's signing key.
-      EXPO_PUBLIC_ANDROID_GOOGLE: ''
+      # Google sign-in in the Android app: on since 30 Nov, 22:10 IST (Google Cloud has the Android client
+      # "Ruko Zara Android": com.rukozara.app + our key's SHA-1 8F:CF:78:71:…:D3:86). A new signing key needs a new client.
+      EXPO_PUBLIC_ANDROID_GOOGLE: '1'
       # Signing (30 Nov, Arpit chose B): '' = the public React Native test key every new project starts with
       # (anyone could make a fake update); '1' = our own key from branch play-key, unlocked by the secret
       # ANDROID_UPLOAD_PASSWORD. Switched on 30 Nov, 22:00 IST (secret added by Arpit; no Android-app traffic in
