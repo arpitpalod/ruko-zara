@@ -66,9 +66,12 @@ def stroke(d, pts, w, col):
     ln = math.hypot(x1 - x0, y1 - y0) or 1
     if max(abs((x1 - x0) * (y0 - y) - (x0 - x) * (y1 - y0)) / ln for x, y in sp) < .6:
         sp = [sp[0], sp[-1]]  # a straight bar: PIL's curve joints leave spikes on collinear points
-    d.line(sp, fill=col, width=max(1, int(w * S)), joint="curve")
-    for x, y in (sp[0], sp[-1]):
-        d.ellipse((x - w * S / 2, y - w * S / 2, x + w * S / 2, y + w * S / 2), fill=col)
+    # segments with a round dot at every point: PIL's joint="curve" leaves small spikes on gentle curves
+    wd = max(1, int(w * S))
+    for a, b in zip(sp, sp[1:]):
+        d.line([a, b], fill=col, width=wd)
+    for x, y in sp:
+        d.ellipse((x - wd / 2, y - wd / 2, x + wd / 2, y + wd / 2), fill=col)
 
 
 def heart(d, x, y, s, col):
