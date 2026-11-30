@@ -51,7 +51,17 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a  # real phones only: smaller download
 
       # Nobody on the team has an Android phone: open the app on an emulator before anything is published.
-      # The APK is for ARM phones; the x86_64 emulator image (Android 14, Google APIs) runs ARM apps by translation.
+      # The emulator is x86_64 and can't load the ARM build's libraries straight from the APK (30 Nov: crash
+      # "couldn't find DSO libreactnative.so", an emulator-only problem), so the same app is also built for
+      # x86_64 just for this check. What gets published is the ARM APK above.
+      - name: Build the same app for the emulator
+        working-directory: android
+        run: |
+          mkdir -p ../dist-apk && cp app/build/outputs/apk/release/app-release.apk ../dist-apk/app-release.apk
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+          mv app/build/outputs/apk/release/app-release.apk ../dist-apk/emulator.apk
+          cp ../dist-apk/app-release.apk app/build/outputs/apk/release/app-release.apk
+
       - name: Allow the emulator to use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -66,7 +76,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-boot-timeout: 900
-          script: bash scripts/ci/android-smoke.sh android/app/build/outputs/apk/release/app-release.apk
+          script: bash scripts/ci/android-smoke.sh dist-apk/emulator.apk
 
       - name: Keep the emulator's screenshot and log
         if: always()
