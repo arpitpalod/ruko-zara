@@ -24,9 +24,10 @@ jobs:
       EXPO_PUBLIC_ANDROID_GOOGLE: ''
       # Signing (30 Nov, Arpit chose B): '' = the public React Native test key every new project starts with
       # (anyone could make a fake update); '1' = our own key from branch play-key, unlocked by the secret
-      # ANDROID_UPLOAD_PASSWORD. Switched on only after a release whose update banner explains the one-time
-      # reinstall had gone out. Once '1', never back: phones with the new app can't take test-key updates.
-      OWN_KEY_SWITCH: ''
+      # ANDROID_UPLOAD_PASSWORD. Switched on 30 Nov, 22:00 IST (secret added by Arpit; no Android-app traffic in
+      # the 24 h before, so no wait for the bridge release). Once '1', never back: phones with the new app
+      # can't take test-key updates.
+      OWN_KEY_SWITCH: '1'
       UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
       EXPO_NO_TELEMETRY: 1
     steps:
@@ -127,7 +128,10 @@ jobs:
         with:
           tag_name: android-latest
           name: Ruko Zara — Android (latest)
-          body: Download app-release.apk on an Android phone, open it, and allow "Install unknown apps" when asked.
+          body: |
+            Download app-release.apk on an Android phone, open it, and allow "Install unknown apps" when asked.
+
+            Installed Ruko Zara before 30 Nov 2026? This version is signed with a new key, so Android can't update the old one: if it says "App not installed", uninstall Ruko Zara first, then install this. Guests: verify your email in the app before uninstalling, so your votes and requests come back when you log in.
           files: |
             android/app/build/outputs/apk/release/app-release.apk
             version.json
