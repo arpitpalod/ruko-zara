@@ -60,9 +60,9 @@ select is((select count(*) from private.events where user_id = '88888888-8888-48
   'deleting an account deletes its events');
 
 -- ── Report ─────────────────────────────────────────────────────────────────
-select is((select visitors from private.event_funnel(now() - interval '1 hour') where event = 'language_picked'), 1::bigint,
+select is((select visitors from private.event_funnel(now() - interval '1 hour', now() + interval '1 minute') where event = 'language_picked'), 1::bigint,
   'the funnel counts new visitors per step');
-select is((select visitors from private.event_sources(now() - interval '1 hour') where src = 'wa'), 1::bigint,
+select is((select visitors from private.event_sources(now() - interval '1 hour', now() + interval '1 minute') where src = 'wa'), 1::bigint,
   'sources are counted from the first open');
 
 select * from finish();
