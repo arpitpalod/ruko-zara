@@ -222,7 +222,7 @@ function VoteBtn(p: {
 }
 
 /** One reason, filled in its side's light colour; solid while pressed. Picking it casts the vote. */
-function ReasonBtn(p: { label: string; c: { bg: string; fg: string; solid: string }; onPress: () => void; testID: string }) {
+export function ReasonBtn(p: { label: string; c: { bg: string; fg: string; solid: string }; onPress: () => void; testID: string }) {
   return (
     <Pressable
       onPress={p.onPress}

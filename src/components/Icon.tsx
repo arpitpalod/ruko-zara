@@ -32,6 +32,8 @@ export { default as MessageCircle } from 'lucide-react-native/icons/message-circ
 export { default as ArrowUpRight } from 'lucide-react-native/icons/arrow-up-right';
 export { default as Send } from 'lucide-react-native/icons/send';
 export { default as LogOut } from 'lucide-react-native/icons/log-out';
+export { default as Undo2 } from 'lucide-react-native/icons/undo-2';
+export { default as Layers } from 'lucide-react-native/icons/layers';
 
 export type LucideIcon = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 

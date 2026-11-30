@@ -54,6 +54,7 @@ function Nav() {
       />
       <Stack.Screen name="login" options={{ title: t('title.login'), presentation: 'modal' }} />
       <Stack.Screen name="hidden" options={{ title: t('title.hidden') }} />
+      <Stack.Screen name="quick" options={{ title: t('title.quick') }} />
     </Stack>
   );
 }

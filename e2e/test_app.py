@@ -774,3 +774,50 @@ def test_event_log_follows_the_journey_without_what_was_typed(page):
     sent = json.dumps(ev)
     for private in ["Secret blender", "smoothies", "tester@example.com", "2499"]:
         assert private not in sent, f"{private} was sent"
+
+
+def _drag(page, el, dx):
+    b = el.bounding_box()
+    x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + dx, y + 10, steps=12)
+    page.mouse.up()
+
+
+def test_quick_vote_deck(page):
+    open_app(page, "English")
+    page.get_by_test_id("quick-entry").click()
+    card = page.get_by_test_id("deck-card")
+    card.wait_for()
+    # Swipe right: Buy it, then one tap for the reason, then the crowd's split.
+    _drag(page, card, 320)
+    page.get_by_test_id("deck-why").get_by_text("Why buy it?").wait_for()
+    page.get_by_test_id("reason-need_it").click()
+    page.get_by_test_id("deck-note").get_by_text(re.compile(r"You and \d+% said Buy it")).wait_for()
+    # Swipe left: Skip it.
+    _drag(page, page.get_by_test_id("deck-card"), -320)
+    page.get_by_test_id("deck-why").get_by_text("Why skip it?").wait_for()
+    page.get_by_test_id("reason-wait_sale").click()
+    page.get_by_test_id("deck-note").get_by_text(re.compile(r"said Skip it")).wait_for()
+    # A small drag springs back; the buttons do the same as swiping; Undo brings the card back.
+    _drag(page, page.get_by_test_id("deck-card"), 40)
+    page.wait_for_timeout(500)
+    assert page.get_by_test_id("deck-why").count() == 0
+    page.get_by_test_id("deck-yes").click()
+    page.get_by_test_id("deck-undo").click()
+    page.get_by_test_id("deck-card").wait_for()
+    page.get_by_test_id("deck-no").click()
+    page.get_by_test_id("reason-too_much").click()
+    # After three cards: "Your turn", which carries what they type into the New request form.
+    page.get_by_test_id("deck-turn").get_by_text("Your turn: what are you about to buy?").wait_for()
+    page.get_by_test_id("deck-turn-input").fill("Air fryer")
+    page.get_by_test_id("deck-ask").click()
+    item = page.get_by_placeholder("e.g. Noise-cancelling headphones")
+    item.wait_for()
+    assert item.input_value() == "Air fryer"
+    # The three votes count on the feed too.
+    page.evaluate("async () => { await window.__rzFlush(); }")
+    ev = page.evaluate("window.__rzEvents || []")
+    assert [e["p"]["side"] for e in ev if e["n"] == "vote_cast"] == ["yes", "no", "no"]
+    assert any(e["n"] == "vote_open" and e["p"].get("via") == "deck" for e in ev)

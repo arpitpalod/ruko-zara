@@ -1,4 +1,4 @@
-import { IconText, Vote } from '../../components/Icon';
+import { IconText, Layers, Vote } from '../../components/Icon';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
@@ -174,6 +174,9 @@ export default function Feed() {
     ...(tab === 'open' ? [{ key: 'done', data: done }] : []),
   ];
 
+  // Quick vote (swipe deck): offered on the Vote tab when there are at least 2 requests left to vote on.
+  const toVote = tab === 'open' ? items.filter((x) => !x.my_vote && x.user_id !== user.id).length : 0;
+
   // First time on the feed: "What do you shop for?" (also after a shared link's "All requests").
   if (asked === undefined) return <View style={{ flex: 1, backgroundColor: M.surface }} />;
   if (!asked) return <InterestsIntro onDone={finishIntro} />;
@@ -206,6 +209,17 @@ export default function Feed() {
             value={tab}
             onChange={switchTab}
           />
+          {toVote >= 2 ? (
+            <Pressable onPress={() => router.push('/quick')} style={s.quick} accessibilityRole="button" testID="quick-entry">
+              <View style={s.quickIcon}>
+                <Layers size={20} color={M.onPrimary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.quickT}>{t('deck.entry')}</Text>
+                <Text style={s.quickSub}>{t('deck.entrySub', { n: toVote })}</Text>
+              </View>
+            </Pressable>
+          ) : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
             <Text style={s.chipsLabel}>{t('feed.interests')}</Text>
             <Chip label={t('feed.all')} selected={picked.length === 0} onPress={clear} />
@@ -271,6 +285,10 @@ const s = StyleSheet.create({
   autoHint: { ...T.bodySmall, color: M.onSurfaceVariant, marginTop: -4 },
   demo: { ...T.labelMedium, color: M.onSurfaceVariant, backgroundColor: M.surfaceContainerHigh, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: R.sm, overflow: 'hidden' },
   err: { ...T.body, color: M.no },
+  quick: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: M.surfaceContainerLowest, borderRadius: R.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: M.outlineVariant, paddingHorizontal: 14, paddingVertical: 12 },
+  quickIcon: { width: 36, height: 36, borderRadius: R.full, backgroundColor: M.primary, alignItems: 'center', justifyContent: 'center' },
+  quickT: { ...T.titleSmall, color: M.onSurface },
+  quickSub: { ...T.bodySmall, color: M.onSurfaceVariant },
   guest: { backgroundColor: M.primaryContainer, borderRadius: R.lg, paddingHorizontal: 16, paddingVertical: 12 },
   guestT: { ...T.labelLarge, color: M.onPrimaryContainer },
   empty: { ...T.body, textAlign: 'center', color: M.onSurfaceVariant, marginTop: 24, marginBottom: 24 },
