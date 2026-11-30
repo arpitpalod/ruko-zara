@@ -1,4 +1,5 @@
-// ig-publisher: posts queued Reels to @rukozara.app through the Instagram API.
+// ig-publisher: posts queued Reels and photos to @rukozara.app through the Instagram API.
+// ig_queue.media_type: 'REELS' (video_url = MP4) or 'IMAGE' (video_url = JPEG; Instagram fetches it itself).
 // Called by pg_cron every 10 minutes (header x-cron-secret must match Vault 'ig_cron_secret').
 // Actions (JSON body):
 //   {"action":"run"}                          work through public.ig_queue (default)
@@ -62,6 +63,15 @@ class Graph {
       throw new Error(`upload → ${up.status}: ${JSON.stringify(upBody.error ?? upBody).slice(0, 300)}`);
     }
     return { containerId: String(c.id), bytes: bytes.length };
+  }
+
+  // Create a photo container. Instagram downloads the JPEG from the URL itself.
+  async createImage(igUser: string, imageUrl: string, caption: string) {
+    const head = await fetch(imageUrl, { method: 'HEAD' });
+    const type = head.headers.get('content-type') ?? '';
+    if (!head.ok || !/jpe?g/i.test(type)) throw new Error(`image ${head.status} ${type} for ${imageUrl} (must be a JPEG)`);
+    const c = await this.post(`${igUser}/media`, { image_url: imageUrl, caption });
+    return { containerId: String(c.id) };
   }
 }
 
@@ -164,7 +174,9 @@ Deno.serve(async (req) => {
         }
       }
       try {
-        const { containerId } = await g.uploadReel(settings.ig_user_id, row.video_url, row.caption, row.thumb_offset_ms);
+        const { containerId } = row.media_type === 'IMAGE'
+          ? await g.createImage(settings.ig_user_id, row.video_url, row.caption)
+          : await g.uploadReel(settings.ig_user_id, row.video_url, row.caption, row.thumb_offset_ms);
         await upd(row.id, { status: 'uploaded', container_id: containerId, attempts: row.attempts + 1, last_error: null });
         log.push(`#${row.id} uploaded, container ${containerId}`);
       } catch (e) {
