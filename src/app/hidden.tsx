@@ -55,7 +55,7 @@ export default function Hidden() {
       ListEmptyComponent={loading ? undefined : <Text style={s.note}>{t('admin.hiddenEmpty')}</Text>}
       renderItem={({ item }) => (
         <View style={{ marginBottom: 14 }}>
-          <RequestCard r={item} meId={user.id} onPress={() => router.push(`/request/${item.id}`)} authorBanned={banned.has(item.user_id)} />
+          <RequestCard r={item} meId={user.id} onPress={() => router.push(`/request/${item.id}`)} authorBanned={banned.has(item.user_id)} showMeta />
         </View>
       )}
     />

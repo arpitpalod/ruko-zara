@@ -100,7 +100,7 @@ def test_shared_link_lets_you_explore_more(page):
     page.goto(BASE + "/request/r1")  # fresh load, like tapping the link in WhatsApp
     page.get_by_text("Share on WhatsApp").wait_for()
     assert page.get_by_test_id("all-requests").count() > 0, "no way back to the feed on a shared link"
-    page.get_by_text("Vote on more requests →").click()
+    page.get_by_test_id("all-requests").click()  # the header's way back (2 Dec: no "Vote on more" button)
     home_ready(page)
     assert page.get_by_text("Share on WhatsApp").count() == 0 or not page.get_by_text("Share on WhatsApp").is_visible()
 
@@ -155,16 +155,17 @@ def test_english_mode_is_english(page):
 
 def test_names_never_change_with_language(page):
     """A person's random name is their identity: the same in every language. (Read on the arzi page since
-    1 Dec, when the deck card stopped showing who asked; Arpit OK'd moving this check.)"""
+    1 Dec, when the deck card stopped showing who asked; Arpit OK'd moving this check. Since 2 Dec the arzi
+    page doesn't say who asked either, so the name is read off its Block link.)"""
     open_app(page, "English")
     skip_decide(page)
     open_top_arzi(page)
-    page.get_by_text(re.compile("asked by")).first.wait_for()
+    page.get_by_text(re.compile(r"^Block ")).first.wait_for()
     names = re.findall(r"(?:Kanjoos|Bachat|Sasta|Samajhdar|Chillar|Hisaabi|Sabar) [A-Za-z]+ \d+", page.inner_text("body"))
     assert names, "expected the usual random names"
     page.locator('[aria-label="Change language / भाषा बदलें"] >> visible=true').first.click()
     page.get_by_text("हिन्दी", exact=True).last.click()
-    page.get_by_text(re.compile("ने पूछा")).first.wait_for()
+    page.get_by_text(re.compile("को ब्लॉक करें")).first.wait_for()
     assert names[0] in page.inner_text("body")
 
 
@@ -249,7 +250,8 @@ def test_voting_on_the_arzi_page_returns_to_the_deck(page):
     skip_decide(page)
     assert "asked by" not in page.get_by_test_id("deck-card").inner_text()  # no space spent on who asked
     open_top_arzi(page)
-    page.get_by_text(re.compile("asked by")).first.wait_for()  # the arzi page keeps it (Report and Block point at it)
+    page.get_by_test_id("vote-row").wait_for()
+    assert "asked by" not in page.inner_text("body")  # 2 Dec: the arzi page doesn't say it either
     page.get_by_test_id("vote-yes").click()
     page.get_by_test_id("reason-need_it").click()
     page.wait_for_url(re.compile(r"/$"))
@@ -919,6 +921,8 @@ def test_drag_closes_the_keyboard_and_scrolls(browser, server):
         cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 
     focused = "document.activeElement && document.activeElement.getAttribute('data-testid')"
+    page.get_by_test_id("deck-no").click()  # the iPhone arzi (photo): a page long enough to scroll
+    page.wait_for_timeout(500)
     page.get_by_test_id("deck-opinions").tap()
     page.wait_for_url(re.compile(r"/request/"))
     page.get_by_test_id("vote-row").wait_for()
@@ -963,3 +967,24 @@ def test_arzi_page_reasons_come_on_their_side(page):
         assert abs((b["x"] + b["width"]) - (yb["x"] + yb["width"])) < 4, (code, b, yb)
     page.get_by_test_id("reason-worth_price").click()
     page.wait_for_url(re.compile(r"/$"))
+
+
+def test_arzi_page_is_just_the_arzi(page):
+    """2 Dec, Arpit: nothing that isn't the arzi. No category, age, asker or vote count, no "Vote on more
+    requests" (the header has back), no line under the photo, no "What people say (0)"."""
+    open_app(page, "English")
+    skip_decide(page)
+    page.get_by_test_id("deck-no").click()  # the iPhone arzi: it has a photo
+    page.wait_for_timeout(500)
+    page.get_by_test_id("deck-card").get_by_text("iPhone 17 Pro (256GB)").click()
+    page.wait_for_url(re.compile(r"/request/"))
+    page.get_by_test_id("vote-row").wait_for()
+    body = page.locator("body").inner_text()
+    for junk in ("asked by", "Gadgets", " · ", "Vote on more", "What people say (0)", "No opinions yet", "votes"):
+        assert junk not in body, junk
+    assert page.evaluate("getComputedStyle(document.querySelector('[data-testid=photo]')).borderBottomWidth") == "0px"
+    item, photo = page.get_by_text("iPhone 17 Pro (256GB)").first.bounding_box(), page.get_by_test_id("photo").bounding_box()
+    assert item["y"] < photo["y"], "item name should sit above the photo"
+    page.go_back()
+    open_profile(page, "Results")
+    assert "Gadgets ·" not in page.get_by_test_id("mine-page").inner_text()

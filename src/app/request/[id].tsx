@@ -1,14 +1,13 @@
 import { Ban, Camera, CircleCheck, Eye, EyeOff, IconText, MessageCircle, Send, Share2 } from '../../components/Icon';
 import { Button, Card, CheckRow, Field } from '../../components/ui';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ArziView } from '../../components/ArziView';
 import { VotePanel } from '../../components/VoteControls';
 import { setDeckNote } from '../../lib/deckNote';
 import { releaseKeyboard } from '../../lib/keepKeyboard';
 import { cardStyle } from '../../components/SwipeCard';
-import { NextCard } from '../../components/FeedNudges';
 import { AskCard } from '../../components/AskCard';
 import { ShareCardModal } from '../../components/ShareCardModal';
 import { ShareResult } from '../../components/ShareResult';
@@ -74,19 +73,7 @@ export default function RequestDetail() {
     }, [load]),
   );
 
-  // After a vote here, bring "What next?" into view (the results above it can be long).
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const viewH = useRef(0);
-  const votedAt = useRef(0);
-  const cardBottom = useRef(0);
-  const nextH = useRef(0);
-  // Only for a moment after voting, while the results and reasons fill in; never fights the person's own scrolling.
-  const showNext = () => {
-    if (Date.now() - votedAt.current > 2500 || !nextH.current) return;
-    scroller.current?.scrollTo({ y: Math.max(0, cardBottom.current + 12 + nextH.current + 16 - viewH.current), animated: true });
-  };
   const onVote = async (rid: string, v: Verdict, reason: VoteReason) => {
-    votedAt.current = Date.now();
     setR((x) => (x ? (x.preview ? { ...x, my_vote: v } : applyVote(x, v)) : x));
     try {
       await api.vote(rid, v, reason);
@@ -200,8 +187,6 @@ export default function RequestDetail() {
         <Button label={t('next.more')} size="lg" block onPress={toFeed} />
       </ScrollView>
     );
-  // Just voted on someone else's arzi: ask what next, right under the result.
-  const votedHere = !!r.my_vote && !own(r.user_id);
   // A voter gets ✕ [WhatsApp] ✓ in one row (2 Dec); the asker and closed arzi keep WhatsApp on its own.
   const voteRow = !own(r.user_id) && !!timeLeft(r.closes_at, t);
   const shareBtn = (
@@ -228,19 +213,11 @@ export default function RequestDetail() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
       <ScrollView
-        ref={scroller}
-        onLayout={(e) => (viewH.current = e.nativeEvent.layout.height)}
         contentContainerStyle={s.wrap}
         keyboardShouldPersistTaps="handled"
       >
         {arrivedOn(r.id) ? <WhatIsCard /> : null}
-        <View
-          style={{ gap: 12 }}
-          onLayout={(e) => {
-            cardBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
-            showNext();
-          }}
-        >
+        <View style={{ gap: 12 }}>
           <View style={s.card}>
             {user.isAdmin && (banned.has(r.user_id) || r.hidden) ? (
               <View style={s.flags}>
@@ -248,20 +225,10 @@ export default function RequestDetail() {
                 {r.hidden ? <IconText icon={EyeOff} size={14} color={M.onSurfaceVariant} style={s.flagT}>{t('admin.hiddenBadge')}</IconText> : null}
               </View>
             ) : null}
-            <ArziView r={r} photoH={260} photoOpensShop showVotes={false} showAsker />
+            <ArziView r={r} photoH={260} photoOpensShop />
           </View>
           <VotePanel r={r} meId={user.id} onVote={onVote} reasons={reasons} share={voteRow ? shareBtn : undefined} />
         </View>
-        {votedHere ? (
-          <View
-            onLayout={(e) => {
-              nextH.current = e.nativeEvent.layout.height;
-              showNext();
-            }}
-          >
-            <NextCard onMore={toFeed} />
-          </View>
-        ) : null}
         {own(r.user_id) && timeLeft(r.closes_at, t) ? <Text style={s.nudge}>{t('share.nudge')}</Text> : null}
         {own(r.user_id) && canShareResult(r) ? (
           <Button label={t('rc.button')} icon={Share2} size="lg" block variant="tonal" colors={{ bg: M.primaryContainer, fg: M.onPrimaryContainer }} onPress={() => setSharing(true)} testID="share-result" />
@@ -284,7 +251,6 @@ export default function RequestDetail() {
             testID="share-story"
           />
         ) : null}
-        {votedHere ? null : <Button label={t('detail.more')} variant="outlined" size="lg" block onPress={toFeed} />}
         {own(r.user_id) && !r.preview ? (
           <CheckRow label={t('feature.ask')} checked={!!r.feature_ok} onChange={toggleFeature} testID="feature-own" />
         ) : null}
@@ -326,8 +292,8 @@ export default function RequestDetail() {
         ) : null}
         {msg ? <Text style={s.err}>{msg}</Text> : null}
 
-        <Text style={s.h}>{t('detail.comments', { n: comments.length })}</Text>
-        {comments.length === 0 ? <Text style={s.muted}>{t('detail.noComments')}</Text> : null}
+        {/* No opinions yet: nothing here, the opinion box below says it all (2 Dec). */}
+        {comments.length ? <Text style={s.h}>{t('detail.comments', { n: comments.length })}</Text> : null}
         {comments.map((c) => (
           <Card key={c.id} variant="outlined" style={s.comment}>
             <View style={s.cRow}>

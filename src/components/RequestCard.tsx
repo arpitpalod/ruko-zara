@@ -23,6 +23,8 @@ interface Props {
   full?: boolean;
   /** Admins only: the author is banned. */
   authorBanned?: boolean;
+  /** Category, age and who asked: only the admins' hidden list needs them (2 Dec). */
+  showMeta?: boolean;
 }
 
 /**
@@ -32,7 +34,7 @@ interface Props {
 // Verified voters' split under each result: built and counted, but not shown for now (Arpit, 18 Nov).
 const SHOW_VERIFIED_VOTES = false;
 
-export function RequestCard({ r: real, meId, onVote, onPress, full, authorBanned, reasons }: Props) {
+export function RequestCard({ r: real, meId, onVote, onPress, full, authorBanned, reasons, showMeta }: Props) {
   const { t } = useT();
   const viewer = useUser();
   // Which side's reasons are open. A vote is cast only when a reason is picked (one more tap).
@@ -76,10 +78,12 @@ export function RequestCard({ r: real, meId, onVote, onPress, full, authorBanned
             </Text>
             <Text style={s.price}>{inr(r.price_inr)}</Text>
           </View>
-          <Text style={s.meta} numberOfLines={1}>
-            {catLabel(r.category, t)} · {ago(r.created_at, t)} · {r.handle}
-            {mine ? t('card.you') : ''}
-          </Text>
+          {showMeta ? (
+            <Text style={s.meta} numberOfLines={1}>
+              {catLabel(r.category, t)} · {ago(r.created_at, t)} · {r.handle}
+              {mine ? t('card.you') : ''}
+            </Text>
+          ) : null}
         </View>
       </View>
 

@@ -54,8 +54,6 @@ export function ArziView({
   opinions,
   onOpinions,
   photoOpensShop,
-  showVotes = true,
-  showAsker = false,
   deck = false,
   onOpen,
   footer,
@@ -67,11 +65,6 @@ export function ArziView({
   /** "Read all and add yours": opens the arzi page. */
   onOpinions?: () => void;
   photoOpensShop?: boolean;
-  /** "50 votes · Vote to see what people said" (the arzi page shows its own results instead). */
-  showVotes?: boolean;
-  /** "asked by <random name>", small next to the category on the arzi page, where Report and Block point
-   *  at it (Arpit, 1 Dec: not a row of its own). The deck leaves it out. */
-  showAsker?: boolean;
   deck?: boolean;
   /** Deck: a tap on the card opens the arzi page. */
   onOpen?: () => void;
@@ -83,7 +76,6 @@ export function ArziView({
   const tap = (f: () => void) => () => {
     if (!justDragged()) f();
   };
-  const total = r.preview && r.vote_total != null ? r.vote_total : r.approve_count + r.reject_count + (r.demo_approve ?? 0) + (r.demo_reject ?? 0);
   const n = r.comment_count;
   const [open, setOpen] = useState(false); // `over` / `tight`: Why and Cheaper shown in full
   const rest = (
@@ -149,13 +141,20 @@ export function ArziView({
     );
   }
 
+  // The arzi page (2 Dec, Arpit: nothing that isn't the arzi): item and price on top like the deck card,
+  // no category, time, asker or vote count, no lines.
   return (
     <View>
+      <View style={s.tRow}>
+        {photo ? null : <CatIcon category={r.category} size={32} />}
+        <Text style={s.tItem}>{r.item}</Text>
+        <Text style={s.tPrice}>{inr(r.price_inr)}</Text>
+      </View>
       {photo ? (
         <Pressable
           onPress={photoOpensShop && r.link ? tap(() => openLink(r.link!)) : undefined}
           disabled={!(photoOpensShop && r.link)}
-          style={[s.hero, { height: photoH }]}
+          style={[s.hero, { height: photoH, borderBottomWidth: 0 }]}
           testID="photo"
         >
           <Image
@@ -168,23 +167,6 @@ export function ArziView({
           />
         </Pressable>
       ) : null}
-      <View style={s.head}>
-        <View style={s.metaRow}>
-          {photo ? null : <CatIcon category={r.category} size={40} />}
-          <Text style={s.meta} numberOfLines={2}>
-            {catLabel(r.category, t)} · {ago(r.created_at, t)}
-            {showAsker ? ` · ${t('arzi.by', { name: r.handle })}` : ''}
-          </Text>
-        </View>
-        <Text style={s.item}>{r.item}</Text>
-        <Text style={s.price}>{inr(r.price_inr)}</Text>
-        {showVotes ? (
-          <Text style={s.small}>
-            {total === 0 ? t('card.firstVote') : `${t('card.votes', { n: total })}${r.my_vote ? '' : ` · ${t('card.hidden')}`}`}
-          </Text>
-        ) : null}
-      </View>
-
       <View style={s.blocks}>
         <Block label={t('arzi.why')}>
           <Text style={s.why}>{r.reason}</Text>
