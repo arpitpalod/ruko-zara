@@ -935,3 +935,31 @@ def test_drag_closes_the_keyboard_and_scrolls(browser, server):
     assert page.get_by_test_id("vote-row").bounding_box()["y"] < y0 - 100, "page did not scroll"
     assert page.evaluate("document.getElementById('root').style.position") == ""
     ctx.close()
+
+
+def test_arzi_page_reasons_come_on_their_side(page):
+    """2 Dec: Skip it's reasons down the left under ✕, Buy it's down the right under ✓, not centred. A
+    second tap on the button closes them."""
+    open_app(page, "English")
+    skip_decide(page)
+    page.get_by_test_id("deck-card").get_by_text("Goa trip with college friends").click()
+    page.wait_for_url(re.compile(r"/request/"))
+    no, yes = page.get_by_test_id("vote-no"), page.get_by_test_id("vote-yes")
+    no.click()
+    page.wait_for_timeout(300)
+    nb = no.bounding_box()
+    for code in ("dont_need", "wait_sale", "cheaper_option", "too_much"):
+        b = page.get_by_test_id(f"reason-{code}").bounding_box()
+        assert abs(b["x"] - nb["x"]) < 4 and b["y"] > nb["y"] + nb["height"], (code, b, nb)
+        assert b["x"] + b["width"] < 390 * 0.75, (code, "too wide, reads as centred")
+    no.click()
+    page.wait_for_timeout(300)
+    assert page.get_by_test_id("deck-why").count() == 0, "second tap didn't close the reasons"
+    yes.click()
+    page.wait_for_timeout(300)
+    yb = yes.bounding_box()
+    for code in ("need_it", "worth_price", "treat_yourself"):
+        b = page.get_by_test_id(f"reason-{code}").bounding_box()
+        assert abs((b["x"] + b["width"]) - (yb["x"] + yb["width"])) < 4, (code, b, yb)
+    page.get_by_test_id("reason-worth_price").click()
+    page.wait_for_url(re.compile(r"/$"))

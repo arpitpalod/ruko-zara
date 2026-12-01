@@ -7,9 +7,8 @@ import { REASONS, type ReasonCount, type VoteReason } from '../lib/reasons';
 import { M, R, T } from '../lib/theme';
 import { track } from '../lib/track';
 import type { FeedItem, Verdict } from '../lib/types';
-import { Check, Undo2, X } from './Icon';
-import { ReasonBtn, VoteResults } from './RequestCard';
-import { Button } from './ui';
+import { Check, X } from './Icon';
+import { VoteResults } from './RequestCard';
 
 /**
  * The two vote controls shared by the deck and the arzi page (1 Dec), so voting looks the same everywhere:
@@ -77,40 +76,37 @@ export function RoundVote({
 }
 
 /**
- * "Why buy it?" / "Why skip it?" in that side's colour. `floating`: slides up over the bottom of the deck
- * card. Otherwise it sits in the page under the buttons.
+ * The arzi page's reasons, on the side you tapped (2 Dec, Arpit: right or left, not the centre), like the
+ * deck's rail: Skip it's down the left under ✕, Buy it's down the right under ✓. A tap on one votes; a
+ * second tap on ✕ / ✓ closes them.
  */
-export function ReasonSheet({ side, onPick, onUndo, floating }: { side: Side; onPick: (code: VoteReason) => void; onUndo: () => void; floating?: boolean }) {
+function SideReasons({ side, onPick }: { side: Side; onPick: (code: VoteReason) => void }) {
   const { t } = useT();
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(a, { toValue: 1, duration: 220, useNativeDriver: false }).start();
+    Animated.timing(a, { toValue: 1, duration: 200, useNativeDriver: false }).start();
   }, [a]);
   const yes = side === 'right';
-  const fg = yes ? M.onYesContainer : M.onNoContainer;
+  const color = yes ? M.yes : M.no;
   return (
     <Animated.View
       testID="deck-why"
       style={[
-        s.sheet,
-        floating ? s.floating : s.inline,
-        { backgroundColor: yes ? M.yesContainer : M.noContainer, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [floating ? 90 : 16, 0] }) }] },
+        s.side,
+        { alignItems: yes ? 'flex-end' : 'flex-start', opacity: a, transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [yes ? 24 : -24, 0] }) }] },
       ]}
     >
-      <Text style={[s.sheetT, { color: fg }]}>{t(yes ? 'reason.whyYes' : 'reason.whyNo')}</Text>
-      <View style={s.grid}>
-        {REASONS[yes ? 'approve' : 'reject'].map((code) => (
-          <View key={code} style={s.cell}>
-            <ReasonBtn
-              label={t(`reason.${code}` as Key)}
-              c={{ bg: M.surfaceContainerLowest, fg, solid: yes ? M.yes : M.no }}
-              onPress={() => onPick(code)}
-              testID={`reason-${code}`}
-            />
-          </View>
-        ))}
-      </View>
-      <Button label={t('deck.undo')} icon={Undo2} variant="text" colors={{ bg: 'transparent', fg }} onPress={onUndo} testID="deck-undo" />
+      {REASONS[yes ? 'approve' : 'reject'].map((code) => (
+        <Pressable
+          key={code}
+          onPress={() => onPick(code)}
+          accessibilityRole="button"
+          testID={`reason-${code}`}
+          style={({ pressed }) => [s.pill, { borderColor: color }, pressed ? { backgroundColor: color } : null]}
+        >
+          {({ pressed }) => <Text style={[s.pillT, { color: pressed ? '#FFFFFF' : yes ? M.onYesContainer : M.onNoContainer }]}>{t(`reason.${code}` as Key)}</Text>}
+        </Pressable>
+      ))}
     </Animated.View>
   );
 }
@@ -160,13 +156,13 @@ export function VotePanel({
         <RoundVote side="right" size={60} label chosen={r.my_vote === 'approve'} onPress={() => pick('right')} testID="vote-yes" />
       </View>
       {picking ? (
-        <ReasonSheet
+        <SideReasons
+          key={picking}
           side={picking}
           onPick={(code) => {
             setPicking(null);
             onVote(r.id, picking === 'right' ? 'approve' : 'reject', code);
           }}
-          onUndo={() => setPicking(null)}
         />
       ) : null}
       {r.my_vote ? <VoteResults r={r} meId={meId} reasons={reasons} /> : null}
@@ -184,10 +180,7 @@ const s = StyleSheet.create({
   round: { borderRadius: R.full, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 3px 8px rgba(35,26,22,0.25)' },
   label: { ...T.labelLarge, fontWeight: '700' },
   light: { borderWidth: 1, borderColor: M.outlineVariant, boxShadow: '0px 4px 12px rgba(35,26,22,0.14)' },
-  sheet: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6, gap: 10 },
-  floating: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl },
-  inline: { borderRadius: R.xl },
-  sheetT: { ...T.titleLarge, fontWeight: '800', paddingHorizontal: 4 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  cell: { width: '48%', flexGrow: 1 },
+  side: { gap: 8 },
+  pill: { minHeight: 44, borderRadius: R.full, borderWidth: 2, backgroundColor: M.surfaceContainerLowest, justifyContent: 'center', paddingHorizontal: 16, boxShadow: '0px 2px 6px rgba(35,26,22,0.12)' },
+  pillT: { ...T.labelLarge, fontWeight: '700' },
 });
