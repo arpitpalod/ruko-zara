@@ -150,14 +150,17 @@ def test_english_mode_is_english(page):
 
 
 def test_names_never_change_with_language(page):
-    """A person's random name is their identity: the same in every language."""
+    """A person's random name is their identity: the same in every language. (Read on the arzi page since
+    1 Dec, when the deck card stopped showing who asked; Arpit OK'd moving this check.)"""
     open_app(page, "English")
     skip_decide(page)
+    open_top_arzi(page)
+    page.get_by_text("Asked by").wait_for()
     names = re.findall(r"(?:Kanjoos|Bachat|Sasta|Samajhdar|Chillar|Hisaabi|Sabar) [A-Za-z]+ \d+", page.inner_text("body"))
     assert names, "expected the usual random names"
-    page.get_by_label("Change language / भाषा बदलें").first.click()
+    page.locator('[aria-label="Change language / भाषा बदलें"] >> visible=true').first.click()
     page.get_by_text("हिन्दी", exact=True).last.click()
-    page.get_by_text("चौपाल", exact=True).wait_for()
+    page.get_by_text("किसने पूछा", exact=True).wait_for()
     assert names[0] in page.inner_text("body")
 
 
@@ -246,7 +249,8 @@ def test_vote_without_reason_asks_after(page):
 
 
 def test_reasons_tally_after_voting(page):
-    """On the arzi page, once you've voted, you see why people voted, your reason included."""
+    """On the arzi page, once you've voted, you see why people voted, your reason included. Voting there
+    takes you back to the deck (1 Dec), which says how your vote compares."""
     open_app(page, "English")
     home_ready(page)
     page.goto(BASE + "/request/r1")
@@ -254,14 +258,32 @@ def test_reasons_tally_after_voting(page):
     assert page.get_by_text("Why people voted").count() == 0, "reasons shown before voting"
     page.get_by_test_id("vote-no").click()
     page.get_by_text("Wait for a sale", exact=True).click()
+    page.get_by_test_id("deck-note").get_by_text(re.compile(r"^You and \d+% said Skip it$")).wait_for()
+    assert "/request/" not in page.url
+    open_profile(page, "Results")  # (a reload would reset the demo, so reopen it from the app)
+    page.get_by_test_id("mine-page").get_by_text("iPhone 17 Pro (256GB)").first.click()
     tally = page.get_by_test_id("reason-tally")
     tally.wait_for()
-    page.get_by_test_id("next-card").wait_for()  # after voting: more requests, or post your own
-    assert page.get_by_text("Vote on more requests →").count() == 0
     text = tally.inner_text()
     assert "Why people voted" in text and "Wait for a sale" in text and "Don't need it" in text, text
     # Votes from before reasons existed have none: the tally says how many votes it covers.
     assert re.search(r"From \d+ of \d+ votes", text), text
+
+
+def test_voting_on_the_arzi_page_returns_to_the_deck(page):
+    open_app(page, "English")
+    skip_decide(page)
+    assert "Asked by" not in page.get_by_test_id("deck-card").inner_text()  # no space spent on who asked
+    open_top_arzi(page)
+    page.get_by_text("Asked by").wait_for()  # the arzi page keeps it (Report and Block point at it)
+    page.get_by_test_id("vote-yes").click()
+    page.get_by_test_id("reason-need_it").click()
+    page.get_by_test_id("deck-note").get_by_text(re.compile(r"said Buy it$")).wait_for()
+    assert "Goa trip with college friends" not in page.get_by_test_id("deck-card").inner_text(), "voted arzi still on top"
+    page.wait_for_timeout(800)  # the reload after coming back keeps the deck where it is
+    assert "Goa trip with college friends" not in page.get_by_test_id("deck-card").inner_text()
+    page.get_by_test_id("deck-back").click()  # and Back brings it back, with that vote
+    page.get_by_test_id("deck-you-said").get_by_text("You said Buy it · You need it. Swipe to change").wait_for()
 
 
 def test_reasons_in_hinglish(page):

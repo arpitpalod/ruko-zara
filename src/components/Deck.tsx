@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { api } from '../lib/api';
 import { friendly, isGuestLimit } from '../lib/errors';
@@ -10,6 +10,7 @@ import { byScore, trendScore } from '../lib/rank';
 import { REASONS, type VoteReason } from '../lib/reasons';
 import { openLogin } from '../lib/session';
 import { M, T } from '../lib/theme';
+import { takeDeckNote } from '../lib/deckNote';
 import { track, trackOnce } from '../lib/track';
 import type { Comment, FeedItem, Outcome, Verdict } from '../lib/types';
 import { ArziView } from './ArziView';
@@ -93,6 +94,21 @@ export function Deck({
   // never deals while a reason is being picked.
   const now = useRef({ deck, at });
   now.current = { deck, at };
+  // Back from voting on an arzi page: move past it and say how that vote compares.
+  useFocusEffect(
+    useCallback(() => {
+      const n = takeDeckNote();
+      if (!n) return;
+      if (n.text) setResult(n.text);
+      const cur = now.current;
+      const top = cur.deck?.[cur.at];
+      if (top?.kind === 'arzi' && top.r.id === n.id) {
+        setHistory((h) => [...h, { i: cur.at, v: n.v, reason: n.reason }]);
+        setAt(cur.at + 1);
+      }
+    }, []),
+  );
+
   useEffect(() => {
     if (!rows) return;
     const t0 = Date.now();

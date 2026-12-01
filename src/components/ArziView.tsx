@@ -50,6 +50,7 @@ export function ArziView({
   onOpinions,
   photoOpensShop,
   showVotes = true,
+  showAsker = false,
   footer,
 }: {
   r: FeedItem;
@@ -61,6 +62,9 @@ export function ArziView({
   photoOpensShop?: boolean;
   /** "50 votes · Vote to see what people said" (the arzi page shows its own results instead). */
   showVotes?: boolean;
+  /** "Asked by <random name>": on the arzi page, where Report and Block point at it. The deck leaves it
+   *  out to give the arzi the space (Arpit, 1 Dec). */
+  showAsker?: boolean;
   footer?: ReactNode;
 }) {
   const { t } = useT();
@@ -99,6 +103,11 @@ export function ArziView({
         </View>
         <Text style={s.item}>{r.item}</Text>
         <Text style={s.price}>{inr(r.price_inr)}</Text>
+        {showVotes ? (
+          <Text style={s.small}>
+            {total === 0 ? t('card.firstVote') : `${t('card.votes', { n: total })}${r.my_vote ? '' : ` · ${t('card.hidden')}`}`}
+          </Text>
+        ) : null}
       </View>
 
       <View style={s.blocks}>
@@ -116,12 +125,11 @@ export function ArziView({
             <ArrowUpRight size={16} color={M.primary} strokeWidth={2.25} />
           </Pressable>
         ) : null}
-        <Block label={t('arzi.asked')}>
-          <Text style={s.body}>{r.handle}</Text>
-          {showVotes ? <Text style={s.small}>
-            {total === 0 ? t('card.firstVote') : `${t('card.votes', { n: total })}${r.my_vote ? '' : ` · ${t('card.hidden')}`}`}
-          </Text> : null}
-        </Block>
+        {showAsker ? (
+          <Block label={t('arzi.asked')}>
+            <Text style={s.body}>{r.handle}</Text>
+          </Block>
+        ) : null}
         {onOpinions ? (
           <Block label={t('arzi.opinions', { n })}>
             {(opinions ?? []).map((c) => (

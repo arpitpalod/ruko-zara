@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'rea
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ArziView } from '../../components/ArziView';
 import { VotePanel } from '../../components/VoteControls';
+import { setDeckNote } from '../../lib/deckNote';
 import { cardStyle } from '../../components/SwipeCard';
 import { NextCard } from '../../components/FeedNudges';
 import { AskCard } from '../../components/AskCard';
@@ -84,10 +85,24 @@ export default function RequestDetail() {
   };
   const onVote = async (rid: string, v: Verdict, reason: VoteReason) => {
     votedAt.current = Date.now();
+    const before = r;
     setR((x) => (x ? (x.preview ? { ...x, my_vote: v } : applyVote(x, v)) : x));
     try {
       await api.vote(rid, v, reason);
-      load(); // results and reasons, now that you've voted
+      // Voted: back to the deck (Arpit, 1 Dec), which says how the vote compares.
+      let text: string | null = null;
+      if (before && !before.preview) {
+        const a = applyVote(before, v);
+        const yes = a.approve_count + (a.demo_approve ?? 0);
+        const no = a.reject_count + (a.demo_reject ?? 0);
+        const pct = Math.round((100 * (v === 'approve' ? yes : no)) / Math.max(1, yes + no));
+        text = t('deck.result', { pct, side: t(v === 'approve' ? 'card.yes' : 'card.no') });
+      }
+      setDeckNote({ id: rid, v, reason, text });
+      setTimeout(() => {
+        if (router.canDismiss()) router.dismissAll();
+        router.navigate('/');
+      }, 450);
     } catch (e: any) {
       setMsg(friendly(e, t));
       if (isGuestLimit(e)) openLogin();
@@ -218,7 +233,7 @@ export default function RequestDetail() {
                 {r.hidden ? <IconText icon={EyeOff} size={14} color={M.onSurfaceVariant} style={s.flagT}>{t('admin.hiddenBadge')}</IconText> : null}
               </View>
             ) : null}
-            <ArziView r={r} photoH={260} photoOpensShop showVotes={false} />
+            <ArziView r={r} photoH={260} photoOpensShop showVotes={false} showAsker />
           </View>
           <VotePanel r={r} meId={user.id} onVote={onVote} reasons={reasons} />
         </View>
