@@ -836,3 +836,19 @@ def test_letting_go_on_a_reason_votes(page):
         cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
         assert cast and cast[-1] == {"side": "yes", "reason": want}, cast
     assert len(cast) == 2
+
+
+def test_card_layout_options_from_the_link(page):
+    """Dev links ?photo=over and ?photo=tight (1 Dec): Why and Cheaper show with the picture."""
+    for q in ("over", "tight"):
+        page.goto(BASE + f"/?photo={q}")
+        page.get_by_text("English", exact=True).click()
+        page.get_by_test_id("intro-go").click()
+        skip_decide(page)
+        deck_vote(page, "no")  # Goa (no picture) → the iPhone, with one
+        card = page.get_by_test_id("deck-card")
+        card.get_by_role("img", name="Photo of iPhone 17 Pro (256GB) from the shop").wait_for()
+        lines = card.get_by_test_id("arzi-lines").inner_text()
+        assert lines.startswith("Why: Mera iPhone 13") and "Cheaper: Battery change" in lines, lines
+        page.context.clear_cookies()
+        page.evaluate("localStorage.clear()")

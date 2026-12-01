@@ -13,7 +13,7 @@ import { M, T } from '../lib/theme';
 import { takeDeckNote } from '../lib/deckNote';
 import { track, trackOnce } from '../lib/track';
 import type { Comment, FeedItem, Outcome, Verdict } from '../lib/types';
-import { ArziView } from './ArziView';
+import { ArziView, cardLayoutFromLink } from './ArziView';
 import { DecideCard } from './FeedNudges';
 import { CirclePlus, Undo2 } from './Icon';
 import { cardStyle, SwipeCard, type SwipeControl, type SwipeSide } from './SwipeCard';
@@ -267,6 +267,8 @@ export function Deck({
             <ArziView
               r={revote?.i === at ? applyVote(slot.r, revote.v) : slot.r}
               photoH={photoH}
+              layout={cardLayoutFromLink}
+              fillH={cardH}
               opinions={opinions?.id === slot.r.id ? opinions.list : null}
               onOpinions={() => open(slot.r.id)}
             />
@@ -288,7 +290,7 @@ export function Deck({
           >
             {/* Its content shows only as the top card leaves, so it never shows through around the buttons. */}
             <Animated.View style={{ flex: 1, opacity: ghostShow }}>
-              {!behind ? <Done height={cardH} bare /> : behind.kind === 'turn' ? <Turn item={item} /> : <ArziView r={behind.r} photoH={photoH} />}
+              {!behind ? <Done height={cardH} bare /> : behind.kind === 'turn' ? <Turn item={item} /> : <ArziView r={behind.r} photoH={photoH} layout={cardLayoutFromLink} fillH={cardH} />}
             </Animated.View>
           </Animated.View>
         ) : null}
