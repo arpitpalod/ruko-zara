@@ -265,7 +265,7 @@ export function Deck({
         ) : (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: BTN / 2 + 16 }} showsVerticalScrollIndicator={false}>
             <ArziView
-              r={slot.r}
+              r={revote?.i === at ? applyVote(slot.r, revote.v) : slot.r}
               photoH={photoH}
               opinions={opinions?.id === slot.r.id ? opinions.list : null}
               onOpinions={() => open(slot.r.id)}
