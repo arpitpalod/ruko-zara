@@ -67,3 +67,25 @@ def open_app(page, language="English"):
     page.get_by_text(language, exact=True).click()
     page.get_by_test_id("intro-go").click()  # first visit: "What do you shop for?" (skipped here)
     return page
+
+
+def home_ready(page):
+    """Home has loaded: the deck, and the results list under it."""
+    page.get_by_test_id("results").wait_for()
+
+
+def skip_decide(page):
+    """The demo person's own arzi has closed, so the deck opens with 'Did you buy it?': answer later."""
+    home_ready(page)
+    later = page.get_by_test_id("decide-later")
+    if later.count():
+        later.click()
+    page.get_by_test_id("deck-card").wait_for()
+
+
+def deck_vote(page, side="yes", reason=None):
+    """Buy it (yes) or Skip it (no) on the top card, then a reason; the card flies off."""
+    page.get_by_test_id(f"deck-{side}").click()
+    page.get_by_test_id(f"reason-{reason or ('need_it' if side == 'yes' else 'wait_sale')}").click()
+    page.get_by_test_id("deck-why").wait_for(state="detached")
+    page.wait_for_timeout(350)

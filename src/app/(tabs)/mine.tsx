@@ -92,6 +92,7 @@ export default function Mine() {
 
   return (
     <FlatList
+      testID="mine-page"
       data={items}
       keyExtractor={(x) => x.id}
       contentContainerStyle={s.list}
