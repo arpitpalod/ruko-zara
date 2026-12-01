@@ -854,3 +854,14 @@ def test_deck_card_is_just_the_arzi(page):
     assert lines.startswith("Why: Mera iPhone 13") and "Cheaper: Battery change" in lines, lines
     for junk in ("Gadgets", "votes", "Vote to see", " · "):
         assert junk not in text.split("Opinions")[0], junk
+
+
+def test_tinder_style_buttons_under_the_card(page):
+    """Under the card, not over it (1 Dec): back, Skip it, Buy it, opinions."""
+    open_app(page, "English")
+    skip_decide(page)
+    card = page.get_by_test_id("deck-card").bounding_box()
+    for b in ("deck-no", "deck-yes", "deck-opinions"):
+        assert page.get_by_test_id(b).bounding_box()["y"] >= card["y"] + card["height"], b
+    page.get_by_test_id("deck-opinions").click()
+    page.wait_for_url(re.compile(r"/request/"))

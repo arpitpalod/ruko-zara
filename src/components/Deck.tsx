@@ -15,7 +15,7 @@ import { track, trackOnce } from '../lib/track';
 import type { Comment, FeedItem, Outcome, Verdict } from '../lib/types';
 import { ArziView } from './ArziView';
 import { DecideCard } from './FeedNudges';
-import { CirclePlus, Undo2 } from './Icon';
+import { CirclePlus, MessageCircle, Undo2, type LucideIcon } from './Icon';
 import { cardStyle, SwipeCard, type SwipeControl, type SwipeSide } from './SwipeCard';
 import { Button } from './ui';
 import { RoundVote } from './VoteControls';
@@ -59,7 +59,8 @@ export function Deck({
   const { width } = useWindowDimensions();
   const far = Math.min(width, 520) / 3;
   const [stageH, setStageH] = useState(0);
-  const cardH = Math.max(280, stageH - PEEK - BTN / 2 - 6);
+  // Buttons sit under the card (Tinder-style, 1 Dec), so the card ends above them.
+  const cardH = Math.max(280, stageH - PEEK - BTN - 14);
   const [deck, setDeck] = useState<Slot[] | null>(null);
   const [at, setAt] = useState(0);
   const [deal, setDeal] = useState(0); // each new deal starts its cards fresh
@@ -263,7 +264,7 @@ export function Deck({
         {slot.kind === 'turn' ? (
           <Turn item={item} setItem={setItem} onAsk={askMine} onLater={() => ctl.current?.swipe('left')} />
         ) : (
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: BTN / 2 + 16 }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
             <ArziView
               r={revote?.i === at ? applyVote(slot.r, revote.v) : slot.r}
               photoH={photoH}
@@ -310,16 +311,23 @@ export function Deck({
             ) : null}
           </View>
         ) : null}
-        {!showRound && !decide && stageH && history.length && (slot?.kind === 'turn' || !slot) ? (
-          <View style={[s.round, { top: cardH - 24, justifyContent: 'center' }]} pointerEvents="box-none">
-            <BackBtn onPress={back} />
-          </View>
-        ) : null}
-        {showRound ? (
-          <View style={[s.round, { top: cardH - BTN / 2 }]} pointerEvents="box-none">
-            <RoundVote side="left" dragX={dragX} far={far} size={BTN} onPress={() => ctl.current?.swipe('left')} testID="deck-no" />
-            {history.length ? <BackBtn onPress={back} /> : <View style={{ width: 48 }} />}
-            <RoundVote side="right" dragX={dragX} far={far} size={BTN} onPress={() => ctl.current?.swipe('right')} testID="deck-yes" />
+        {stageH && !decide && deck ? (
+          // Tinder-style row under the card: back (small), Skip it, Buy it, opinions (small).
+          <View style={[s.round, { top: cardH + PEEK + 4 }]} pointerEvents="box-none">
+            <SmallBtn icon={Undo2} color="#D99000" label={t('deck.back')} onPress={history.length ? back : undefined} testID={history.length ? 'deck-back' : undefined} />
+            <View style={!showRound ? s.hidden : null} pointerEvents={showRound ? 'auto' : 'none'}>
+              <RoundVote side="left" light dragX={dragX} far={far} size={BTN} onPress={() => ctl.current?.swipe('left')} testID="deck-no" />
+            </View>
+            <View style={!showRound ? s.hidden : null} pointerEvents={showRound ? 'auto' : 'none'}>
+              <RoundVote side="right" light dragX={dragX} far={far} size={BTN} onPress={() => ctl.current?.swipe('right')} testID="deck-yes" />
+            </View>
+            <SmallBtn
+              icon={MessageCircle}
+              color="#2F6FD6"
+              label={t('arzi.readAll')}
+              onPress={showRound && slot?.kind === 'arzi' ? () => open(slot.r.id) : undefined}
+              testID={showRound ? 'deck-opinions' : undefined}
+            />
           </View>
         ) : null}
       </View>
@@ -327,18 +335,19 @@ export function Deck({
   );
 }
 
-/** Back to the last arzi you voted on. */
-function BackBtn({ onPress }: { onPress: () => void }) {
-  const { t } = useT();
+/** The small round buttons either side: back to the last arzi, and its opinions. Faded when there's
+ *  nothing to do, so the row never jumps. */
+function SmallBtn({ icon: I, color, label, onPress, testID }: { icon: LucideIcon; color: string; label: string; onPress?: () => void; testID?: string }) {
   return (
     <Pressable
       onPress={onPress}
+      disabled={!onPress}
       accessibilityRole="button"
-      accessibilityLabel={t('deck.back')}
-      testID="deck-back"
-      style={({ pressed }) => [s.back, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}
+      accessibilityLabel={label}
+      testID={testID}
+      style={({ pressed }) => [s.small, { opacity: onPress ? 1 : 0.35, transform: [{ scale: pressed ? 0.92 : 1 }] }]}
     >
-      <Undo2 size={22} color={M.primary} strokeWidth={2.5} />
+      <I size={22} color={color} strokeWidth={2.6} />
     </Pressable>
   );
 }
@@ -388,8 +397,9 @@ const s = StyleSheet.create({
   abs: { position: 'absolute', top: 0, left: 0, right: 0 },
   loading: { backgroundColor: M.surfaceContainerLow },
   pad: { flex: 1, padding: 24, justifyContent: 'center', gap: 12 },
-  round: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 36 },
-  back: { width: 48, height: 48, marginTop: 8, borderRadius: 24, backgroundColor: M.surfaceContainerLowest, borderWidth: 1.5, borderColor: M.outlineVariant, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 3px 8px rgba(35,26,22,0.2)' },
+  round: { position: 'absolute', left: 0, right: 0, height: BTN, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 },
+  hidden: { opacity: 0 },
+  small: { width: 46, height: 46, borderRadius: 23, backgroundColor: M.surfaceContainerLowest, borderWidth: 1, borderColor: M.outlineVariant, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 3px 10px rgba(35,26,22,0.12)' },
   toast: { position: 'absolute', top: 10, alignSelf: 'center', backgroundColor: M.inverseSurface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, zIndex: 5 },
   toastT: { ...T.labelLarge, color: M.inverseOnSurface, textAlign: 'center' },
   toastSub: { ...T.bodySmall, color: M.inverseOnSurface, opacity: 0.85, textAlign: 'center' },

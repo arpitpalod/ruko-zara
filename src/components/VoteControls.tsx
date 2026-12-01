@@ -25,6 +25,7 @@ export function RoundVote({
   size = 64,
   label,
   chosen,
+  light,
   testID,
 }: {
   side: Side;
@@ -36,6 +37,8 @@ export function RoundVote({
   label?: boolean;
   /** Your vote (arzi page): a ring around it. */
   chosen?: boolean;
+  /** Tinder-style (deck, 1 Dec): white button, coloured icon. */
+  light?: boolean;
   testID: string;
 }) {
   const { t } = useT();
@@ -60,11 +63,12 @@ export function RoundVote({
         testID={testID}
         style={({ pressed }) => [
           s.round,
-          { width: size, height: size, backgroundColor: color, transform: [{ scale: pressed ? 0.92 : 1 }] },
+          { width: size, height: size, backgroundColor: light ? M.surfaceContainerLowest : color, transform: [{ scale: pressed ? 0.92 : 1 }] },
+          light ? s.light : null,
           chosen ? { borderWidth: 4, borderColor: yes ? M.yesContainer : M.noContainer } : null,
         ]}
       >
-        <I size={Math.round(size * 0.46)} color="#FFFFFF" strokeWidth={3} />
+        <I size={Math.round(size * (light ? 0.5 : 0.46))} color={light ? color : '#FFFFFF'} strokeWidth={light ? 3.2 : 3} />
       </Pressable>
       {label ? <Text style={[s.label, { color }]}>{text}</Text> : null}
     </Animated.View>
@@ -166,6 +170,7 @@ const s = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 6 },
   round: { borderRadius: R.full, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 3px 8px rgba(35,26,22,0.25)' },
   label: { ...T.labelLarge, fontWeight: '700' },
+  light: { borderWidth: 1, borderColor: M.outlineVariant, boxShadow: '0px 4px 12px rgba(35,26,22,0.14)' },
   sheet: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6, gap: 10 },
   floating: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl },
   inline: { borderRadius: R.xl },
