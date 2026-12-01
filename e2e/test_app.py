@@ -29,12 +29,16 @@ def test_language_button_switches_on_the_go(page):
 
 
 def test_vote_reveals_results(page):
-    """The crowd's split stays hidden until you vote, so it doesn't sway you."""
+    """The crowd's split stays hidden until you vote, so it doesn't sway you. After a vote nothing pops up
+    (1 Dec); going back to that arzi shows your vote and the split."""
     open_app(page, "English")
     skip_decide(page)
     assert "%" not in page.get_by_test_id("deck-card").inner_text()
     deck_vote(page, "yes")
-    page.get_by_test_id("deck-note").get_by_text(re.compile(r"^You and \d+% said Buy it$")).wait_for()
+    for box in ("deck-saved", "deck-note", "deck-ask-why"):
+        assert page.get_by_test_id(box).count() == 0, f"{box} shown after a vote"
+    page.get_by_test_id("deck-back").click()
+    page.get_by_test_id("deck-split").get_by_text(re.compile(r"^You and \d+% said Buy it$")).wait_for()
 
 
 def test_results_tab(page):
@@ -217,24 +221,6 @@ def test_reason_comes_with_the_drag(page):
     assert cast == [{"side": "yes", "reason": "worth_price"}, {"side": "no", "reason": "dont_need"}], cast
 
 
-def test_vote_without_reason_asks_after(page):
-    """A button or a flick votes at once; the next card then asks why, without stopping anything."""
-    open_app(page, "English")
-    skip_decide(page)
-    deck_vote(page, "yes")
-    why = page.get_by_test_id("deck-ask-why")
-    why.get_by_text("Why buy it?").wait_for()
-    page.get_by_test_id("why-treat_yourself").click()
-    page.get_by_test_id("deck-note").get_by_text("Reason added").wait_for()
-    why.wait_for(state="detached")
-    deck_vote(page, "no")  # 2nd without a reason: not asked (only every third)
-    page.wait_for_timeout(300)
-    assert page.get_by_test_id("deck-ask-why").count() == 0
-    page.evaluate("async () => { await window.__rzFlush(); }")
-    cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
-    assert cast == [{"side": "yes", "reason": None}, {"side": "yes", "reason": "treat_yourself"}, {"side": "no", "reason": None}], cast
-
-
 def test_reasons_tally_after_voting(page):
     """On the arzi page, once you've voted, you see why people voted, your reason included. Voting there
     takes you back to the deck (1 Dec), which says how your vote compares."""
@@ -245,7 +231,8 @@ def test_reasons_tally_after_voting(page):
     assert page.get_by_text("Why people voted").count() == 0, "reasons shown before voting"
     page.get_by_test_id("vote-no").click()
     page.get_by_text("Wait for a sale", exact=True).click()
-    page.get_by_test_id("deck-note").get_by_text(re.compile(r"^You and \d+% said Skip it$")).wait_for()
+    page.wait_for_url(re.compile(r"/$"))
+    home_ready(page)
     assert "/request/" not in page.url
     open_profile(page, "Results")  # (a reload would reset the demo, so reopen it from the app)
     page.get_by_test_id("mine-page").get_by_text("iPhone 17 Pro (256GB)").first.click()
@@ -265,7 +252,8 @@ def test_voting_on_the_arzi_page_returns_to_the_deck(page):
     page.get_by_text("Asked by").wait_for()  # the arzi page keeps it (Report and Block point at it)
     page.get_by_test_id("vote-yes").click()
     page.get_by_test_id("reason-need_it").click()
-    page.get_by_test_id("deck-note").get_by_text(re.compile(r"said Buy it$")).wait_for()
+    page.wait_for_url(re.compile(r"/$"))
+    page.wait_for_timeout(300)
     assert "Goa trip with college friends" not in page.get_by_test_id("deck-card").inner_text(), "voted arzi still on top"
     page.wait_for_timeout(800)  # the reload after coming back keeps the deck where it is
     assert "Goa trip with college friends" not in page.get_by_test_id("deck-card").inner_text()
@@ -718,9 +706,7 @@ def test_home_is_the_deck(page):
     assert "/request/" not in page.url
     assert "Goa trip with college friends" in page.get_by_test_id("deck-card").inner_text()
     drag_vote(page, "yes", 0)
-    page.get_by_test_id("deck-saved").get_by_text("Buy it · You need it").wait_for()
     drag_vote(page, "no", 1)
-    page.get_by_test_id("deck-saved").get_by_text("Skip it · Wait for a sale").wait_for()
     deck_vote(page, "no")
     # After three cards: "Your turn", which carries what they type into the New request form.
     page.get_by_test_id("deck-turn").get_by_text("Your turn: what are you about to buy?").wait_for()
@@ -778,14 +764,15 @@ def test_finger_scrolls_the_card_and_swipes_it(browser, server):
     assert scrolled > 50, scrolled
     assert "Goa trip with college friends" in card.inner_text(), "a scroll counted as a vote"
     finger(b["x"] + 120, b["y"] + 200, 260, 20)
-    page.get_by_test_id("deck-note").get_by_text(re.compile(r"said Buy it$")).wait_for()
+    page.wait_for_timeout(500)
+    page.evaluate("async () => { await window.__rzFlush(); }")
+    assert [e["p"]["side"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"] == ["yes"]
     assert "/request/" not in page.url
     ctx.close()
 
 
 def test_hold_to_pick_saves_only_a_chosen_reason(page):
-    """Passing over a reason picks nothing; resting on it locks it, the stamp says so, and after letting go
-    the toast says what was saved, with Change (1 Dec)."""
+    """Passing over a reason picks nothing; resting on it locks it and the stamp says so (1 Dec)."""
     open_app(page, "English")
     skip_decide(page)
     # Straight through: reasons show, none is lit, the vote has no reason.
@@ -793,21 +780,15 @@ def test_hold_to_pick_saves_only_a_chosen_reason(page):
     assert page.get_by_test_id("reason-locked").count() == 0, "a reason was picked without resting on it"
     page.mouse.up()
     page.wait_for_timeout(500)
-    page.get_by_test_id("deck-ask-why").wait_for()  # asked after instead (first reasonless vote)
     # Rest on "Worth the price": it fills, locks, and the stamp shows it.
     drag_vote(page, "yes", 1, release=False)
-    page.wait_for_timeout(500)
     assert page.get_by_test_id("reason-locked").inner_text() == "✓ Worth the price"
     assert "Worth the price" in page.get_by_test_id("reason-picked").inner_text()  # on the stamp
     page.mouse.up()
-    saved = page.get_by_test_id("deck-saved")
-    saved.get_by_text("Buy it · Worth the price").wait_for()
-    page.get_by_test_id("deck-change").click()
-    page.get_by_test_id("why-need_it").click()
-    page.get_by_test_id("deck-note").get_by_text("Reason added").wait_for()
+    page.wait_for_timeout(500)
     page.evaluate("async () => { await window.__rzFlush(); }")
     cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
-    assert cast == [{"side": "yes", "reason": None}, {"side": "yes", "reason": "worth_price"}, {"side": "yes", "reason": "need_it"}], cast
+    assert cast == [{"side": "yes", "reason": None}, {"side": "yes", "reason": "worth_price"}], cast
 
 
 def test_back_button_brings_the_last_arzi_back(page):
@@ -832,18 +813,3 @@ def test_back_button_brings_the_last_arzi_back(page):
     page.get_by_text("You voted (2) · still open").wait_for()  # two arzi, not four votes
 
 
-def test_last_vote_note_goes_when_the_next_card_moves(page):
-    open_app(page, "English")
-    skip_decide(page)
-    drag_vote(page, "yes", 0)
-    saved = page.get_by_test_id("deck-saved")
-    saved.wait_for()
-    card = page.get_by_test_id("deck-card")
-    b = card.bounding_box()
-    x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
-    page.mouse.move(x, y)
-    page.mouse.down()
-    page.mouse.move(x + 30, y, steps=4)  # just starting to move the next card
-    saved.wait_for(state="detached", timeout=1000)
-    page.mouse.move(x, y, steps=4)
-    page.mouse.up()

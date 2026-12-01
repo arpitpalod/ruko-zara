@@ -85,20 +85,11 @@ export default function RequestDetail() {
   };
   const onVote = async (rid: string, v: Verdict, reason: VoteReason) => {
     votedAt.current = Date.now();
-    const before = r;
     setR((x) => (x ? (x.preview ? { ...x, my_vote: v } : applyVote(x, v)) : x));
     try {
       await api.vote(rid, v, reason);
-      // Voted: back to the deck (Arpit, 1 Dec), which says how the vote compares.
-      let text: string | null = null;
-      if (before && !before.preview) {
-        const a = applyVote(before, v);
-        const yes = a.approve_count + (a.demo_approve ?? 0);
-        const no = a.reject_count + (a.demo_reject ?? 0);
-        const pct = Math.round((100 * (v === 'approve' ? yes : no)) / Math.max(1, yes + no));
-        text = t('deck.result', { pct, side: t(v === 'approve' ? 'card.yes' : 'card.no') });
-      }
-      setDeckNote({ id: rid, v, reason, text });
+      // Voted: back to the deck (Arpit, 1 Dec), which moves past this arzi.
+      setDeckNote({ id: rid, v, reason });
       setTimeout(() => {
         if (router.canDismiss()) router.dismissAll();
         router.navigate('/');

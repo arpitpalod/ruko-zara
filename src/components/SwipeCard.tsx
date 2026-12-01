@@ -37,7 +37,6 @@ export function SwipeCard({
   blocked,
   onBlocked,
   enterFrom,
-  onDragStart,
   height,
   testID,
 }: {
@@ -56,8 +55,6 @@ export function SwipeCard({
   onBlocked?: () => void;
   /** Brought back with the back button: slides in from the side it left by. */
   enterFrom?: SwipeSide;
-  /** The finger has started moving the card (the deck clears what it said about the last vote). */
-  onDragStart?: () => void;
   height: number;
   testID?: string;
 }) {
@@ -79,8 +76,8 @@ export function SwipeCard({
   const shown = useRef<SwipeSide | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fill = useRef(new Animated.Value(0)).current;
-  const cb = useRef({ onSwipe, onGone, reasons, blocked, onBlocked, onDragStart });
-  cb.current = { onSwipe, onGone, reasons, blocked, onBlocked, onDragStart };
+  const cb = useRef({ onSwipe, onGone, reasons, blocked, onBlocked });
+  cb.current = { onSwipe, onGone, reasons, blocked, onBlocked };
 
   useEffect(() => {
     dragX?.setValue(0);
@@ -154,7 +151,6 @@ export function SwipeCard({
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
           buzzed.current = false;
-          cb.current.onDragStart?.();
           box.current?.measureInWindow((x: number, y: number, bw: number, bh: number) => (frame.current = { x, y, w: bw, h: bh }));
         },
         onPanResponderMove: (_, g) => {

@@ -15,7 +15,7 @@ import { track, trackOnce } from '../lib/track';
 import type { Comment, FeedItem, Outcome, Verdict } from '../lib/types';
 import { ArziView } from './ArziView';
 import { DecideCard } from './FeedNudges';
-import { CirclePlus, Undo2, X } from './Icon';
+import { CirclePlus, Undo2 } from './Icon';
 import { cardStyle, SwipeCard, type SwipeControl, type SwipeSide } from './SwipeCard';
 import { Button } from './ui';
 import { RoundVote } from './VoteControls';
@@ -65,21 +65,16 @@ export function Deck({
   const [deal, setDeal] = useState(0); // each new deal starts its cards fresh
   const [again, setAgain] = useState(0); // a card brought back after a failed vote starts fresh
   // "Why?" after a vote without a reason (a flick or a button): on the next card, never in the way.
-  const [ask, setAsk] = useState<{ r: FeedItem; v: Verdict } | null>(null);
-  // With reasonHold: "Buy it · Worth the price" and the split, with "Change", for a few seconds.
-  const [saved, setSaved] = useState<{ r: FeedItem; v: Verdict; code: VoteReason; split: string | null } | null>(null);
-  const noReason = useRef(0);
+
   const failed = useRef<number | null>(null);
   // Back button (1 Dec, Arpit): the arzi voted on in this deal, latest last. Going back brings the card
   // back showing your vote; swiping it again changes the vote (a vote can't be taken back without a
   // database change, so swiping the same way keeps it, reason included).
   const [history, setHistory] = useState<{ i: number; v: Verdict; reason: VoteReason | null }[]>([]);
   const [revote, setRevote] = useState<{ i: number; v: Verdict; reason: VoteReason | null } | null>(null);
-  const [result, setResult] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [item, setItem] = useState('');
   const [opinions, setOpinions] = useState<{ id: string; list: Comment[] } | null>(null);
-  const busy = useRef(false);
   const answer = useRef<Outcome | null>(null);
   const ctl = useRef<SwipeControl | null>(null);
   const dragX = useRef(new Animated.Value(0)).current;
@@ -93,7 +88,6 @@ export function Deck({
     useCallback(() => {
       const n = takeDeckNote();
       if (!n) return;
-      if (n.text) setResult(n.text);
       const cur = now.current;
       const top = cur.deck?.[cur.at];
       if (top?.kind === 'arzi' && top.r.id === n.id) {
@@ -156,8 +150,6 @@ export function Deck({
 
   const onSwipe = (i: number, side: SwipeSide, reason: number | null) => {
     setErr(null);
-    setAsk(null);
-    setSaved(null);
     failed.current = null;
     const card = deck?.[i];
     if (card?.kind === 'turn') return track('nudge_ask', { action: 'not_now', via: 'deck' });
@@ -172,15 +164,11 @@ export function Deck({
 
   /** Counts at once; the card is already flying. If it fails, the card comes back. */
   const vote = async (i: number, r: FeedItem, v: Verdict, reason: VoteReason | null) => {
-    setResult(null);
     try {
       await api.vote(r.id, v, reason ?? undefined);
       setHistory((h) => [...h.filter((x) => x.i !== i), { i, v, reason }]);
-      if (reason) setSaved({ r, v, code: reason, split: splitText(r, v) });
-      else showSplit(r, v);
+
       onVoted(r, v);
-      // Asked again only on every third vote without a reason (the first one included), so it never nags.
-      if (!reason && noReason.current++ % 3 === 0) setAsk({ r, v });
     } catch (e) {
       setErr(friendly(e, t));
       failed.current = i;
@@ -190,7 +178,8 @@ export function Deck({
     }
   };
 
-  // The split, now that they've voted (a logged-out preview has none to show yet).
+  // The crowd's answer, shown only when you come back to an arzi with the back button (1 Dec, Arpit:
+  // nothing after a vote should get in the way of the next card).
   const splitText = (r: FeedItem, v: Verdict) => {
     if (r.preview) return null;
     const a = applyVote(r, v);
@@ -199,50 +188,6 @@ export function Deck({
     const pct = Math.round((100 * (v === 'approve' ? yes : no)) / Math.max(1, yes + no));
     return t('deck.result', { pct, side: t(v === 'approve' ? 'card.yes' : 'card.no') });
   };
-  const showSplit = (r: FeedItem, v: Verdict) => {
-    const x = splitText(r, v);
-    if (x) setResult(x);
-  };
-
-  // The strip: add the reason to the vote already cast, or flip it to the other side.
-  const addReason = async (code: VoteReason) => {
-    if (!ask) return;
-    const { r, v } = ask;
-    setAsk(null);
-    try {
-      await api.vote(r.id, v, code);
-      setResult(t('deck.reasonSaved'));
-    } catch (e) {
-      setErr(friendly(e, t));
-    }
-  };
-  const flip = async () => {
-    if (!ask) return;
-    const v: Verdict = ask.v === 'approve' ? 'reject' : 'approve';
-    const r = ask.r;
-    setAsk({ r, v });
-    try {
-      await api.vote(r.id, v);
-      showSplit({ ...r, my_vote: ask.v }, v);
-    } catch (e) {
-      setErr(friendly(e, t));
-    }
-  };
-  useEffect(() => {
-    if (!result) return;
-    const id = setTimeout(() => setResult(null), 2500);
-    return () => clearTimeout(id);
-  }, [result]);
-  useEffect(() => {
-    if (!saved) return;
-    const id = setTimeout(() => setSaved(null), 3000);
-    return () => clearTimeout(id);
-  }, [saved]);
-  useEffect(() => {
-    if (!ask) return;
-    const id = setTimeout(() => setAsk(null), 8000);
-    return () => clearTimeout(id);
-  }, [ask]);
 
   const back = () => {
     const last = history[history.length - 1];
@@ -250,9 +195,6 @@ export function Deck({
     track('next_card', { action: 'back', via: 'deck' });
     setHistory((h) => h.slice(0, -1));
     setRevote(last);
-    setAsk(null);
-    setSaved(null);
-    setResult(null);
     failed.current = null;
     setAt(last.i);
     setAgain((n) => n + 1);
@@ -315,12 +257,6 @@ export function Deck({
         enterFrom={revote?.i === at ? (revote.v === 'approve' ? 'right' : 'left') : undefined}
         onBlocked={() => openLogin()}
         onSwipe={(side, reason) => onSwipe(at, side, reason)}
-        onDragStart={() => {
-          // Moving on: what was said about the last vote goes away at once.
-          setSaved(null);
-          setResult(null);
-          setAsk(null);
-        }}
         onGone={() => gone(at)}
         testID={slot.kind === 'arzi' ? 'deck-card' : 'deck-turn'}
       >
@@ -366,45 +302,12 @@ export function Deck({
                 side: t(revote.v === 'approve' ? 'card.yes' : 'card.no') + (revote.reason ? ` · ${t(`reason.${revote.reason}` as Key)}` : ''),
               })}
             </Text>
-          </View>
-        ) : null}
-        {saved ? (
-          <View style={[s.saved, { borderColor: saved.v === 'approve' ? M.yes : M.no }]} testID="deck-saved">
-            <View style={{ flex: 1 }}>
-              <Text style={[s.savedT, { color: saved.v === 'approve' ? M.yes : M.no }]} numberOfLines={1}>
-                {t(saved.v === 'approve' ? 'card.yes' : 'card.no')} · {t(`reason.${saved.code}` as Key)}
+            {slot.kind === 'arzi' && splitText(slot.r, revote.v) ? (
+              <Text style={s.toastSub} testID="deck-split" numberOfLines={1}>
+                {splitText(slot.r, revote.v)}
               </Text>
-              {saved.split ? <Text style={s.savedSub} numberOfLines={1}>{saved.split}</Text> : null}
-            </View>
-            <Pressable
-              onPress={() => {
-                setAsk({ r: saved.r, v: saved.v });
-                setSaved(null);
-              }}
-              hitSlop={8}
-              testID="deck-change"
-              style={s.change}
-            >
-              <Text style={s.changeT}>{t('deck.change')}</Text>
-            </Pressable>
+            ) : null}
           </View>
-        ) : null}
-        {result ? (
-          <View style={s.toast} pointerEvents="none">
-            <Text style={s.toastT} testID="deck-note" numberOfLines={1}>
-              {result}
-            </Text>
-          </View>
-        ) : null}
-        {ask && stageH ? (
-          <WhyStrip
-            item={ask.r.item}
-            v={ask.v}
-            bottom={stageH - cardH + BTN / 2 + 14}
-            onPick={addReason}
-            onFlip={flip}
-            onClose={() => setAsk(null)}
-          />
         ) : null}
         {!showRound && !decide && stageH && history.length && (slot?.kind === 'turn' || !slot) ? (
           <View style={[s.round, { top: cardH - 24, justifyContent: 'center' }]} pointerEvents="box-none">
@@ -419,38 +322,6 @@ export function Deck({
           </View>
         ) : null}
       </View>
-    </View>
-  );
-}
-
-/**
- * "Why Buy it?" for the vote just cast without a reason: sits above the buttons on the next card, goes
- * away on the next swipe or after 8 seconds. One tap adds the reason; it can also flip the vote.
- */
-function WhyStrip({ item, v, bottom, onPick, onFlip, onClose }: { item: string; v: Verdict; bottom: number; onPick: (c: VoteReason) => void; onFlip: () => void; onClose: () => void }) {
-  const { t } = useT();
-  const yes = v === 'approve';
-  const fg = yes ? M.onYesContainer : M.onNoContainer;
-  return (
-    <View style={[s.strip, { bottom, backgroundColor: yes ? M.yesContainer : M.noContainer }]} testID="deck-ask-why">
-      <View style={s.stripHead}>
-        <Text style={[s.stripT, { color: fg }]} numberOfLines={1}>
-          {t(yes ? 'reason.whyYes' : 'reason.whyNo')} <Text style={s.stripItem}>{item}</Text>
-        </Text>
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('deck.close')} hitSlop={10}>
-          <X size={18} color={fg} />
-        </Pressable>
-      </View>
-      <View style={s.chips}>
-        {REASONS[v].map((code) => (
-          <Pressable key={code} onPress={() => onPick(code)} style={[s.chip, { borderColor: yes ? M.yes : M.no }]} testID={`why-${code}`}>
-            <Text style={[s.chipT, { color: fg }]}>{t(`reason.${code}` as Key)}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <Pressable onPress={onFlip} hitSlop={6} testID="deck-flip">
-        <Text style={[s.flip, { color: fg }]}>{t('deck.changeTo', { side: t(yes ? 'card.no' : 'card.yes') })}</Text>
-      </Pressable>
     </View>
   );
 }
@@ -517,22 +388,10 @@ const s = StyleSheet.create({
   loading: { backgroundColor: M.surfaceContainerLow },
   pad: { flex: 1, padding: 24, justifyContent: 'center', gap: 12 },
   round: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 36 },
-  strip: { position: 'absolute', left: 10, right: 10, borderRadius: 20, padding: 12, gap: 8, boxShadow: '0px 4px 14px rgba(35,26,22,0.18)' },
-  stripHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stripT: { ...T.titleMedium, fontWeight: '800', flex: 1 },
-  stripItem: { ...T.body, fontWeight: '400' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: M.surfaceContainerLowest },
-  chipT: { ...T.labelLarge, fontWeight: '700' },
-  flip: { ...T.labelLarge, textDecorationLine: 'underline', paddingHorizontal: 2 },
-  saved: { position: 'absolute', top: 8, left: 10, right: 10, zIndex: 6, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: M.surfaceContainerLowest, borderWidth: 2, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, boxShadow: '0px 4px 14px rgba(35,26,22,0.18)' },
-  savedT: { ...T.titleMedium, fontWeight: '800' },
-  savedSub: { ...T.bodySmall, color: M.onSurfaceVariant },
-  change: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: M.surfaceContainerHigh },
-  changeT: { ...T.labelLarge, color: M.onSurface },
   back: { width: 48, height: 48, marginTop: 8, borderRadius: 24, backgroundColor: M.surfaceContainerLowest, borderWidth: 1.5, borderColor: M.outlineVariant, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 3px 8px rgba(35,26,22,0.2)' },
   toast: { position: 'absolute', top: 10, alignSelf: 'center', backgroundColor: M.inverseSurface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, zIndex: 5 },
-  toastT: { ...T.labelLarge, color: M.inverseOnSurface },
+  toastT: { ...T.labelLarge, color: M.inverseOnSurface, textAlign: 'center' },
+  toastSub: { ...T.bodySmall, color: M.inverseOnSurface, opacity: 0.85, textAlign: 'center' },
   pair: { flexDirection: 'row', gap: 12, marginTop: 8 },
   doneT: { ...T.headline, color: M.onSurface, textAlign: 'center' },
   doneSub: { ...T.body, color: M.onSurfaceVariant, textAlign: 'center', marginBottom: 8 },
