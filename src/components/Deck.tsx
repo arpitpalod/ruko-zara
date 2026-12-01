@@ -43,6 +43,7 @@ export function Deck({
   decide,
   onDecide,
   reasonMode = 'rail',
+  reasonHold = false,
 }: {
   /** Open requests (not your own). Dealt again when `version` changes and something new came in. */
   rows: FeedItem[] | null;
@@ -56,6 +57,8 @@ export function Deck({
   onDecide: (r: FeedItem, o: Outcome | null) => void;
   /** How the reasons show during a drag (three tried on dev, 1 Dec). */
   reasonMode?: ReasonMode;
+  /** Only a reason the person rested on counts, and the toast after says what was saved (?pick=hold). */
+  reasonHold?: boolean;
 }) {
   const { t } = useT();
   const { width } = useWindowDimensions();
@@ -68,6 +71,8 @@ export function Deck({
   const [again, setAgain] = useState(0); // a card brought back after a failed vote starts fresh
   // "Why?" after a vote without a reason (a flick or a button): on the next card, never in the way.
   const [ask, setAsk] = useState<{ r: FeedItem; v: Verdict } | null>(null);
+  // With reasonHold: "Buy it · Worth the price" and the split, with "Change", for a few seconds.
+  const [saved, setSaved] = useState<{ r: FeedItem; v: Verdict; code: VoteReason; split: string | null } | null>(null);
   const noReason = useRef(0);
   const failed = useRef<number | null>(null);
   const [result, setResult] = useState<string | null>(null);
@@ -135,6 +140,7 @@ export function Deck({
   const onSwipe = (i: number, side: SwipeSide, reason: number | null) => {
     setErr(null);
     setAsk(null);
+    setSaved(null);
     failed.current = null;
     const card = deck?.[i];
     if (card?.kind === 'turn') return track('nudge_ask', { action: 'not_now', via: 'deck' });
@@ -149,7 +155,8 @@ export function Deck({
     setResult(null);
     try {
       await api.vote(r.id, v, reason ?? undefined);
-      showSplit(r, v);
+      if (reasonHold && reason) setSaved({ r, v, code: reason, split: splitText(r, v) });
+      else showSplit(r, v);
       onVoted(r, v);
       // Asked again only on every third vote without a reason (the first one included), so it never nags.
       if (!reason && noReason.current++ % 3 === 0) setAsk({ r, v });
@@ -163,13 +170,17 @@ export function Deck({
   };
 
   // The split, now that they've voted (a logged-out preview has none to show yet).
-  const showSplit = (r: FeedItem, v: Verdict) => {
-    if (r.preview) return;
+  const splitText = (r: FeedItem, v: Verdict) => {
+    if (r.preview) return null;
     const a = applyVote(r, v);
     const yes = a.approve_count + (a.demo_approve ?? 0);
     const no = a.reject_count + (a.demo_reject ?? 0);
     const pct = Math.round((100 * (v === 'approve' ? yes : no)) / Math.max(1, yes + no));
-    setResult(t('deck.result', { pct, side: t(v === 'approve' ? 'card.yes' : 'card.no') }));
+    return t('deck.result', { pct, side: t(v === 'approve' ? 'card.yes' : 'card.no') });
+  };
+  const showSplit = (r: FeedItem, v: Verdict) => {
+    const x = splitText(r, v);
+    if (x) setResult(x);
   };
 
   // The strip: add the reason to the vote already cast, or flip it to the other side.
@@ -201,6 +212,11 @@ export function Deck({
     const id = setTimeout(() => setResult(null), 2500);
     return () => clearTimeout(id);
   }, [result]);
+  useEffect(() => {
+    if (!saved) return;
+    const id = setTimeout(() => setSaved(null), 3000);
+    return () => clearTimeout(id);
+  }, [saved]);
   useEffect(() => {
     if (!ask) return;
     const id = setTimeout(() => setAsk(null), 8000);
@@ -259,7 +275,7 @@ export function Deck({
         labels={slot.kind === 'arzi'}
         dragX={dragX}
         ctl={ctl}
-        reasons={slot.kind === 'arzi' ? { mode: reasonMode, ...labels } : undefined}
+        reasons={slot.kind === 'arzi' ? { mode: reasonMode, hold: reasonHold, ...labels } : undefined}
         blocked={slot.kind === 'arzi' && guestOut}
         onBlocked={() => openLogin()}
         onSwipe={(side, reason) => onSwipe(at, side, reason)}
@@ -301,6 +317,27 @@ export function Deck({
         <View style={s.abs} pointerEvents="box-none">
           {top}
         </View>
+        {saved ? (
+          <View style={[s.saved, { borderColor: saved.v === 'approve' ? M.yes : M.no }]} testID="deck-saved">
+            <View style={{ flex: 1 }}>
+              <Text style={[s.savedT, { color: saved.v === 'approve' ? M.yes : M.no }]} numberOfLines={1}>
+                {t(saved.v === 'approve' ? 'card.yes' : 'card.no')} · {t(`reason.${saved.code}` as Key)}
+              </Text>
+              {saved.split ? <Text style={s.savedSub} numberOfLines={1}>{saved.split}</Text> : null}
+            </View>
+            <Pressable
+              onPress={() => {
+                setAsk({ r: saved.r, v: saved.v });
+                setSaved(null);
+              }}
+              hitSlop={8}
+              testID="deck-change"
+              style={s.change}
+            >
+              <Text style={s.changeT}>{t('deck.change')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {result ? (
           <View style={s.toast} pointerEvents="none">
             <Text style={s.toastT} testID="deck-note" numberOfLines={1}>
@@ -415,6 +452,11 @@ const s = StyleSheet.create({
   chip: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: M.surfaceContainerLowest },
   chipT: { ...T.labelLarge, fontWeight: '700' },
   flip: { ...T.labelLarge, textDecorationLine: 'underline', paddingHorizontal: 2 },
+  saved: { position: 'absolute', top: 8, left: 10, right: 10, zIndex: 6, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: M.surfaceContainerLowest, borderWidth: 2, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, boxShadow: '0px 4px 14px rgba(35,26,22,0.18)' },
+  savedT: { ...T.titleMedium, fontWeight: '800' },
+  savedSub: { ...T.bodySmall, color: M.onSurfaceVariant },
+  change: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: M.surfaceContainerHigh },
+  changeT: { ...T.labelLarge, color: M.onSurface },
   toast: { position: 'absolute', top: 10, alignSelf: 'center', backgroundColor: M.inverseSurface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, zIndex: 5 },
   toastT: { ...T.labelLarge, color: M.inverseOnSurface },
   pair: { flexDirection: 'row', gap: 12, marginTop: 8 },

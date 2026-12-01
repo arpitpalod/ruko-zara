@@ -772,3 +772,52 @@ def test_finger_scrolls_the_card_and_swipes_it(browser, server):
     page.get_by_test_id("deck-note").get_by_text(re.compile(r"said Buy it$")).wait_for()
     assert "/request/" not in page.url
     ctx.close()
+
+
+def test_hold_to_pick_saves_only_a_chosen_reason(page):
+    """?pick=hold (1 Dec): passing over a reason picks nothing; resting on it locks it, the stamp says so,
+    and after letting go the toast says what was saved, with Change."""
+    page.goto(BASE + "/?pick=hold")
+    page.get_by_text("English", exact=True).click()
+    page.get_by_test_id("intro-go").click()
+    skip_decide(page)
+    # Straight through: reasons show, none is lit, the vote has no reason.
+    drag_vote(page, "yes", 1, release=False)
+    assert page.get_by_test_id("reason-locked").count() == 0, "a reason was picked without resting on it"
+    page.mouse.up()
+    page.wait_for_timeout(500)
+    page.get_by_test_id("deck-ask-why").wait_for()  # asked after instead (first reasonless vote)
+    # Rest on "Worth the price": it fills, locks, and the stamp shows it.
+    drag_vote(page, "yes", 1, release=False)
+    page.wait_for_timeout(500)
+    assert page.get_by_test_id("reason-locked").inner_text() == "✓ Worth the price"
+    assert "Worth the price" in page.get_by_test_id("reason-picked").inner_text()  # on the stamp
+    page.mouse.up()
+    saved = page.get_by_test_id("deck-saved")
+    saved.get_by_text("Buy it · Worth the price").wait_for()
+    page.get_by_test_id("deck-change").click()
+    page.get_by_test_id("why-need_it").click()
+    page.get_by_test_id("deck-note").get_by_text("Reason added").wait_for()
+    page.evaluate("async () => { await window.__rzFlush(); }")
+    cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+    assert cast == [{"side": "yes", "reason": None}, {"side": "yes", "reason": "worth_price"}, {"side": "yes", "reason": "need_it"}], cast
+
+
+def test_hold_dial_starts_empty(page):
+    page.goto(BASE + "/?pick=hold&reasons=dial")
+    page.get_by_text("English", exact=True).click()
+    page.get_by_test_id("intro-go").click()
+    skip_decide(page)
+    card = page.get_by_test_id("deck-card")
+    b = card.bounding_box()
+    x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 200, y, steps=10)
+    page.wait_for_timeout(500)
+    assert page.get_by_test_id("reason-picked").count() == 0, "the dial started on a reason"
+    page.mouse.move(x + 205, y + 40, steps=4)  # one step down: the first reason
+    page.wait_for_timeout(500)
+    assert page.get_by_test_id("reason-picked").inner_text() == "✓ You need it"
+    page.mouse.up()
+    page.get_by_test_id("deck-saved").get_by_text("Buy it · You need it").wait_for()

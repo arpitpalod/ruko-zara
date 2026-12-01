@@ -23,6 +23,17 @@ export type SwipeSide = 'right' | 'left';
 export type ReasonMode = 'rail' | 'fan' | 'dial';
 /** Which way to show reasons, from the link it was opened with (?reasons=fan|dial; rail otherwise). Read
  *  once when the app starts, since moving between screens drops the query from the address. */
+/** ?pick=hold (1 Dec, Arpit: "most people will do the default reason without realising"): nothing is lit
+ *  until the finger rests on a reason for a moment; only a locked reason is saved. Without it, the first
+ *  versions (one always lit). Read once at start, like the style. */
+export const reasonHoldFromLink: boolean = (() => {
+  try {
+    return typeof window !== 'undefined' && !!window.location && new URLSearchParams(window.location.search).get('pick') === 'hold';
+  } catch {
+    return false;
+  }
+})();
+export const HOLD_MS = 330;
 export const reasonModeFromLink: ReasonMode = (() => {
   try {
     const q = typeof window !== 'undefined' && window.location ? new URLSearchParams(window.location.search).get('reasons') : null;
@@ -60,7 +71,7 @@ export function SwipeCard({
   dragX?: Animated.Value;
   labels?: boolean;
   /** That side's reason labels and how to show them. Leave out for cards without reasons. */
-  reasons?: { mode: ReasonMode; right: string[]; left: string[] };
+  reasons?: { mode: ReasonMode; right: string[]; left: string[]; hold?: boolean };
   /** A swipe that counts springs back instead (a guest out of free votes). */
   blocked?: boolean;
   onBlocked?: () => void;
@@ -78,9 +89,15 @@ export function SwipeCard({
   const justDragged = useRef(() => Date.now() - movedAt.current < 500).current;
   const box = useRef<React.ComponentRef<typeof View>>(null);
   const frame = useRef({ x: 0, y: 0, w: 0, h: 0 });
-  const [pick, setPick] = useState<(Pick & { sx: number; sy: number }) | null>(null);
+  // What's on screen while dragging: the side, where the drag started, the reason lit (or locked, with
+  // `hold`) and, with `hold`, the one the finger is resting on and filling up.
+  const [pick, setPick] = useState<(Pick & { sx: number; sy: number; hover: number | null }) | null>(null);
   const picked = useRef<Pick | null>(null);
+  const hover = useRef<Pick | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fill = useRef(new Animated.Value(0)).current;
   const revealDy = useRef(0);
+  const pick0 = useRef<{ side: SwipeSide; sx: number; sy: number } | null>(null);
   const cb = useRef({ onSwipe, onGone, reasons, blocked, onBlocked });
   cb.current = { onSwipe, onGone, reasons, blocked, onBlocked };
 
@@ -100,10 +117,14 @@ export function SwipeCard({
   };
   const clear = () => {
     picked.current = null;
+    hover.current = null;
+    if (timer.current) clearTimeout(timer.current);
     setPick(null);
   };
+  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
   const spring = () => {
     clear();
+    pick0.current = null;
     Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 7, tension: 60, useNativeDriver: false }).start();
   };
   const decide = (side: SwipeSide, dy = 0) => {
@@ -146,6 +167,25 @@ export function SwipeCard({
     return best;
   };
 
+  // With `hold`: which reason the finger is actually on, or none.
+  const onTarget = (g: { dy: number; moveX: number; moveY: number }, side: SwipeSide, n: number, sx: number, sy: number): number | null => {
+    const f = frame.current;
+    const mode = cb.current.reasons?.mode;
+    if (mode === 'dial') {
+      const k = Math.floor((g.dy - revealDy.current) / 36);
+      return k <= 0 ? null : Math.min(n - 1, k - 1);
+    }
+    const fx = g.moveX - f.x;
+    const fy = g.moveY - f.y;
+    for (let i = 0; i < n; i++) {
+      if (mode === 'fan') {
+        const c = fanAt(i, n, sx, sy, f.w, f.h, side === 'right');
+        if (Math.hypot(c.x - fx, c.y - fy) <= 62) return i;
+      } else if (Math.abs(railY(i, n, f.h) - fy) <= 24) return i;
+    }
+    return null;
+  };
+
   const responder = useMemo(
     () =>
       PanResponder.create({
@@ -167,17 +207,44 @@ export function SwipeCard({
           if (!rs) return;
           const side: SwipeSide = g.dx > 0 ? 'right' : 'left';
           if (Math.abs(g.dx) < far * 0.4) {
-            if (picked.current) clear();
+            if (picked.current || hover.current || pick0.current) clear();
+            pick0.current = null;
             return;
           }
           const n = rs[side].length;
-          if (!picked.current || picked.current.side !== side) revealDy.current = g.dy;
           const f = frame.current;
-          const idx = which(g, n);
-          if (picked.current?.side !== side || picked.current.idx !== idx) {
-            if (picked.current) buzz();
-            picked.current = { side, idx };
-            setPick({ side, idx, sx: g.x0 - f.x, sy: g.y0 - f.y });
+          const fresh = !pick0.current || pick0.current.side !== side;
+          if (fresh) {
+            revealDy.current = g.dy;
+            pick0.current = { side, sx: g.x0 - f.x, sy: g.y0 - f.y };
+          }
+          const { sx, sy } = pick0.current!;
+          if (!rs.hold) {
+            const idx = which(g, n);
+            if (picked.current?.side !== side || picked.current.idx !== idx) {
+              if (picked.current) buzz();
+              picked.current = { side, idx };
+              setPick({ side, idx, sx, sy, hover: null });
+            }
+            return;
+          }
+          // Hold to pick: rest on a reason for a moment to lock it; passing over one picks nothing.
+          if (picked.current && picked.current.side !== side) picked.current = null;
+          const target = onTarget(g, side, n, sx, sy);
+          const was = hover.current;
+          if (fresh || target !== (was?.side === side ? was.idx : null)) {
+            hover.current = target === null ? null : { side, idx: target };
+            if (timer.current) clearTimeout(timer.current);
+            fill.setValue(0);
+            if (target !== null && !(picked.current?.side === side && picked.current.idx === target)) {
+              Animated.timing(fill, { toValue: 1, duration: HOLD_MS, useNativeDriver: false }).start();
+              timer.current = setTimeout(() => {
+                picked.current = { side, idx: target };
+                buzz();
+                setPick((p) => (p ? { ...p, idx: target } : p));
+              }, HOLD_MS);
+            }
+            setPick({ side, sx, sy, idx: picked.current?.side === side ? picked.current.idx : -1, hover: target });
           }
         },
         onPanResponderRelease: (_, g) => {
@@ -202,7 +269,17 @@ export function SwipeCard({
   const landYes = pos.x.interpolate({ inputRange: [0, far], outputRange: [1.6, 1], extrapolate: clamp });
   const landNo = pos.x.interpolate({ inputRange: [-far, 0], outputRange: [1, 1.6], extrapolate: clamp });
   const mode = reasons?.mode;
-  const dialOn = (side: SwipeSide) => mode === 'dial' && pick?.side === side;
+  const hold = !!reasons?.hold;
+  const lit = (side: SwipeSide) => (pick?.side === side && pick.idx >= 0 ? pick.idx : null);
+  // The stamp shows the reason: always on the dial; with `hold`, once one is locked (any style), and on the
+  // dial the one being filled.
+  const stampReason = (side: SwipeSide): { idx: number; locked: boolean } | null => {
+    if (!pick || pick.side !== side) return null;
+    if (!hold) return mode === 'dial' ? { idx: pick.idx, locked: true } : null;
+    if (lit(side) !== null && (pick.hover === null || pick.hover === pick.idx || mode !== 'dial')) return { idx: lit(side)!, locked: true };
+    if (mode === 'dial' && pick.hover !== null) return { idx: pick.hover, locked: false };
+    return null;
+  };
 
   const stamp = (side: SwipeSide) => {
     const yes = side === 'right';
@@ -216,14 +293,24 @@ export function SwipeCard({
           { opacity: yes ? stampYes : stampNo, transform: [{ rotate: yes ? '-14deg' : '14deg' }, { scale: yes ? landYes : landNo }] },
         ]}
       >
-        {dialOn(side) && pick!.idx > 0 ? <ChevronUp size={18} color={color} strokeWidth={3} /> : null}
+        {mode === 'dial' && pick?.side === side && (hold ? (pick.hover ?? -1) >= 0 : pick.idx > 0) ? <ChevronUp size={18} color={color} strokeWidth={3} /> : null}
         <Text style={[s.stampT, { color }]}>{t(yes ? 'card.yes' : 'card.no')}</Text>
-        {dialOn(side) ? (
-          <Text style={[s.dialT, { color }]} testID="reason-picked">
-            {reasons![side][pick!.idx]}
-          </Text>
+        {(() => {
+          const r = stampReason(side);
+          if (!r) return null;
+          return (
+            <View style={{ alignItems: 'center' }}>
+              <Text style={[s.dialT, { color, opacity: r.locked ? 1 : 0.55 }]} testID={r.locked ? 'reason-picked' : undefined}>
+                {r.locked && hold ? '✓ ' : ''}
+                {reasons![side][r.idx]}
+              </Text>
+              {!r.locked ? <Animated.View style={[s.fillLine, { backgroundColor: color, width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} /> : null}
+            </View>
+          );
+        })()}
+        {mode === 'dial' && pick?.side === side && (hold ? (pick.hover ?? -1) < reasons![side].length - 1 : pick.idx < reasons![side].length - 1) ? (
+          <ChevronDown size={18} color={color} strokeWidth={3} />
         ) : null}
-        {dialOn(side) && pick!.idx < reasons![side].length - 1 ? <ChevronDown size={18} color={color} strokeWidth={3} /> : null}
       </Animated.View>
     );
   };
@@ -247,7 +334,9 @@ export function SwipeCard({
       </Animated.View>
       {/* The rail and the fan sit still while the card moves under them. */}
       <View ref={box} pointerEvents="none" style={[s.over, { height }]}>
-        {pick && reasons && mode !== 'dial' ? <Reasons mode={mode!} pick={pick} labels={reasons[pick.side]} f={frame.current} h={height} /> : null}
+        {pick && reasons && mode !== 'dial' ? (
+          <Reasons mode={mode!} pick={pick} labels={reasons[pick.side]} f={frame.current} h={height} hold={hold} fill={fill} />
+        ) : null}
       </View>
     </>
   );
@@ -256,38 +345,62 @@ export function SwipeCard({
 /** Rail slots run from under the stamp to just above the buttons. */
 const railY = (i: number, n: number, h: number) => h * (0.32 + (0.52 * i) / Math.max(1, n - 1));
 
-function Reasons({ mode, pick, labels, f, h }: { mode: ReasonMode; pick: Pick & { sx: number; sy: number }; labels: string[]; f: { w: number }; h: number }) {
+/** Where the fan puts reason i: on an arc around where the drag started, kept on screen. */
+function fanAt(i: number, n: number, sx: number, sy: number, fw: number, h: number, yes: boolean) {
+  const W = 172;
+  const a = ((-50 + ((i + 0.5) * 100) / n) * Math.PI) / 180;
+  const cx = sx + (yes ? 1 : -1) * 120 * Math.cos(a);
+  const cy = sy + 120 * Math.sin(a);
+  const left = Math.max(4, Math.min(fw - W - 4, cx - W / 2));
+  const top = Math.max(8, Math.min(h - 52, cy - 22));
+  return { left, top, x: left + W / 2, y: top + 22 };
+}
+
+function Reasons({
+  mode,
+  pick,
+  labels,
+  f,
+  h,
+  hold,
+  fill,
+}: {
+  mode: ReasonMode;
+  pick: Pick & { sx: number; sy: number; hover: number | null };
+  labels: string[];
+  f: { w: number };
+  h: number;
+  hold: boolean;
+  fill: Animated.Value;
+}) {
   const yes = pick.side === 'right';
   const n = labels.length;
-  const W = 150;
+  const W = 172;
+  const color = yes ? M.yes : M.no;
   return (
     <>
       {labels.map((label, i) => {
-        let left: number;
-        let top: number;
-        if (mode === 'fan') {
-          const a = ((-50 + ((i + 0.5) * 100) / n) * Math.PI) / 180;
-          const r = 120;
-          const cx = pick.sx + (yes ? 1 : -1) * r * Math.cos(a);
-          const cy = pick.sy + r * Math.sin(a);
-          left = Math.max(4, Math.min(f.w - W - 4, cx - W / 2));
-          top = Math.max(8, Math.min(h - 52, cy - 22));
-        } else {
-          left = yes ? f.w - W - 6 : 6;
-          top = railY(i, n, h) - 22;
-        }
+        const p = mode === 'fan' ? fanAt(i, n, pick.sx, pick.sy, f.w, h, yes) : { left: yes ? f.w - W - 6 : 6, top: railY(i, n, h) - 22 };
         const on = i === pick.idx;
+        const filling = hold && !on && pick.hover === i;
         return (
           <View
             key={label}
-            testID={on ? 'reason-picked' : undefined}
+            testID={on ? (hold ? 'reason-locked' : 'reason-picked') : filling ? 'reason-filling' : undefined}
             style={[
               s.pill,
-              { left, top, width: W, borderColor: yes ? M.yes : M.no },
-              on ? { backgroundColor: yes ? M.yes : M.no, transform: [{ scale: 1.08 }] } : null,
+              { left: p.left, top: p.top, width: W, borderColor: color },
+              on ? { backgroundColor: color, transform: [{ scale: 1.08 }] } : null,
+              filling ? { transform: [{ scale: 1.05 }], borderWidth: 3 } : null,
             ]}
           >
+            {filling ? (
+              <Animated.View
+                style={[StyleSheet.absoluteFill, { backgroundColor: yes ? M.yesContainer : M.noContainer, width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]}
+              />
+            ) : null}
             <Text style={[s.pillT, { color: on ? '#FFFFFF' : yes ? M.onYesContainer : M.onNoContainer }]} numberOfLines={1}>
+              {on && hold ? '✓ ' : ''}
               {label}
             </Text>
           </View>
@@ -317,6 +430,7 @@ const s = StyleSheet.create({
   stampNo: { right: 20, borderColor: M.no },
   stampT: { ...T.headline, fontWeight: '900', letterSpacing: 0.5 },
   dialT: { ...T.titleMedium, fontWeight: '800' },
-  pill: { position: 'absolute', height: 44, borderRadius: R.full, borderWidth: 2, backgroundColor: M.surfaceContainerLowest, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, ...E[2] },
+  pill: { position: 'absolute', height: 44, borderRadius: R.full, borderWidth: 2, backgroundColor: M.surfaceContainerLowest, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, overflow: 'hidden', ...E[2] },
+  fillLine: { height: 3, borderRadius: 2, alignSelf: 'flex-start', marginTop: 2 },
   pillT: { ...T.labelLarge, fontWeight: '700' },
 });
