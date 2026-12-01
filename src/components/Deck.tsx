@@ -315,6 +315,12 @@ export function Deck({
         enterFrom={revote?.i === at ? (revote.v === 'approve' ? 'right' : 'left') : undefined}
         onBlocked={() => openLogin()}
         onSwipe={(side, reason) => onSwipe(at, side, reason)}
+        onDragStart={() => {
+          // Moving on: what was said about the last vote goes away at once.
+          setSaved(null);
+          setResult(null);
+          setAsk(null);
+        }}
         onGone={() => gone(at)}
         testID={slot.kind === 'arzi' ? 'deck-card' : 'deck-turn'}
       >

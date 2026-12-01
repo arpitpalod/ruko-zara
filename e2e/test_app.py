@@ -830,3 +830,20 @@ def test_back_button_brings_the_last_arzi_back(page):
     assert cast[-2:] == [{"side": "yes", "reason": "need_it"}, {"side": "yes", "reason": None}], cast
     open_profile(page, "Results")
     page.get_by_text("You voted (2) · still open").wait_for()  # two arzi, not four votes
+
+
+def test_last_vote_note_goes_when_the_next_card_moves(page):
+    open_app(page, "English")
+    skip_decide(page)
+    drag_vote(page, "yes", 0)
+    saved = page.get_by_test_id("deck-saved")
+    saved.wait_for()
+    card = page.get_by_test_id("deck-card")
+    b = card.bounding_box()
+    x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 30, y, steps=4)  # just starting to move the next card
+    saved.wait_for(state="detached", timeout=1000)
+    page.mouse.move(x, y, steps=4)
+    page.mouse.up()
