@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { ArziView } from '../../components/ArziView';
 import { VotePanel } from '../../components/VoteControls';
 import { setDeckNote } from '../../lib/deckNote';
+import { releaseKeyboard } from '../../lib/keepKeyboard';
 import { cardStyle } from '../../components/SwipeCard';
 import { NextCard } from '../../components/FeedNudges';
 import { AskCard } from '../../components/AskCard';
@@ -26,7 +27,8 @@ import type { Comment, FeedItem, Verdict } from '../../lib/types';
 
 /** One arzi: full reason, live votes, and "janta ki raay" (comments). */
 export default function RequestDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // comment=1: opened from the deck's opinions button, so the opinion box starts focused.
+  const { id, comment } = useLocalSearchParams<{ id: string; comment?: string }>();
   const user = useUser();
   const own = (uid: string) => !!user.id && uid === user.id;
   const { t, lang } = useT();
@@ -368,7 +370,18 @@ export default function RequestDetail() {
 
       <View style={s.composer}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Field style={s.input} value={body} onChangeText={setBody} placeholder={t('detail.placeholder')} maxLength={300} onSubmitEditing={send} returnKeyType="send" />
+          <Field
+            style={s.input}
+            value={body}
+            onChangeText={setBody}
+            placeholder={t('detail.placeholder')}
+            maxLength={300}
+            onSubmitEditing={send}
+            returnKeyType="send"
+            autoFocus={comment === '1'}
+            onFocus={releaseKeyboard}
+            testID="comment-input"
+          />
         </View>
         <Button label={t('detail.send')} icon={Send} onPress={send} disabled={!body.trim()} style={{ alignSelf: 'center' }} />
       </View>

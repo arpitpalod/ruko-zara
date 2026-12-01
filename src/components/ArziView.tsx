@@ -68,8 +68,8 @@ export function ArziView({
   photoOpensShop?: boolean;
   /** "50 votes · Vote to see what people said" (the arzi page shows its own results instead). */
   showVotes?: boolean;
-  /** "Asked by <random name>": on the arzi page, where Report and Block point at it. The deck leaves it
-   *  out to give the arzi the space (Arpit, 1 Dec). */
+  /** "asked by <random name>", small next to the category on the arzi page, where Report and Block point
+   *  at it (Arpit, 1 Dec: not a row of its own). The deck leaves it out. */
   showAsker?: boolean;
   deck?: boolean;
   footer?: ReactNode;
@@ -167,8 +167,9 @@ export function ArziView({
       <View style={s.head}>
         <View style={s.metaRow}>
           {photo ? null : <CatIcon category={r.category} size={40} />}
-          <Text style={s.meta} numberOfLines={1}>
+          <Text style={s.meta} numberOfLines={2}>
             {catLabel(r.category, t)} · {ago(r.created_at, t)}
+            {showAsker ? ` · ${t('arzi.by', { name: r.handle })}` : ''}
           </Text>
         </View>
         <Text style={s.item}>{r.item}</Text>
@@ -194,11 +195,6 @@ export function ArziView({
             <Text style={s.shopT}>{domainOf(r.link)}</Text>
             <ArrowUpRight size={16} color={M.primary} strokeWidth={2.25} />
           </Pressable>
-        ) : null}
-        {showAsker ? (
-          <Block label={t('arzi.asked')}>
-            <Text style={s.body}>{r.handle}</Text>
-          </Block>
         ) : null}
         {onOpinions ? (
           <Block label={t('arzi.opinions', { n })}>

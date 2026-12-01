@@ -11,6 +11,7 @@ import { REASONS, type VoteReason } from '../lib/reasons';
 import { openLogin } from '../lib/session';
 import { M, T } from '../lib/theme';
 import { takeDeckNote } from '../lib/deckNote';
+import { holdKeyboard } from '../lib/keepKeyboard';
 import { track, trackOnce } from '../lib/track';
 import type { Comment, FeedItem, Outcome, Verdict } from '../lib/types';
 import { ArziView } from './ArziView';
@@ -208,7 +209,11 @@ export function Deck({
   };
 
   const photoH = Math.round(Math.min(300, cardH * 0.44));
-  const open = (id: string) => router.push(`/request/${id}`);
+  // Straight to typing an opinion: the arzi page opens with its opinion box focused.
+  const open = (id: string) => {
+    holdKeyboard();
+    router.push({ pathname: '/request/[id]', params: { id, comment: '1' } });
+  };
 
   // The card waiting underneath grows into place as the top one leaves.
   const behind: Slot | undefined = decide ? slot : deck?.[at + 1];

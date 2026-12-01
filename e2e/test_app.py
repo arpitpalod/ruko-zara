@@ -159,12 +159,12 @@ def test_names_never_change_with_language(page):
     open_app(page, "English")
     skip_decide(page)
     open_top_arzi(page)
-    page.get_by_text("Asked by").wait_for()
+    page.get_by_text(re.compile("asked by")).first.wait_for()
     names = re.findall(r"(?:Kanjoos|Bachat|Sasta|Samajhdar|Chillar|Hisaabi|Sabar) [A-Za-z]+ \d+", page.inner_text("body"))
     assert names, "expected the usual random names"
     page.locator('[aria-label="Change language / भाषा बदलें"] >> visible=true').first.click()
     page.get_by_text("हिन्दी", exact=True).last.click()
-    page.get_by_text("किसने पूछा", exact=True).wait_for()
+    page.get_by_text(re.compile("ने पूछा")).first.wait_for()
     assert names[0] in page.inner_text("body")
 
 
@@ -247,9 +247,9 @@ def test_reasons_tally_after_voting(page):
 def test_voting_on_the_arzi_page_returns_to_the_deck(page):
     open_app(page, "English")
     skip_decide(page)
-    assert "Asked by" not in page.get_by_test_id("deck-card").inner_text()  # no space spent on who asked
+    assert "asked by" not in page.get_by_test_id("deck-card").inner_text()  # no space spent on who asked
     open_top_arzi(page)
-    page.get_by_text("Asked by").wait_for()  # the arzi page keeps it (Report and Block point at it)
+    page.get_by_text(re.compile("asked by")).first.wait_for()  # the arzi page keeps it (Report and Block point at it)
     page.get_by_test_id("vote-yes").click()
     page.get_by_test_id("reason-need_it").click()
     page.wait_for_url(re.compile(r"/$"))
@@ -865,3 +865,8 @@ def test_tinder_style_buttons_under_the_card(page):
         assert page.get_by_test_id(b).bounding_box()["y"] >= card["y"] + card["height"], b
     page.get_by_test_id("deck-opinions").click()
     page.wait_for_url(re.compile(r"/request/"))
+    page.get_by_test_id("comment-input").wait_for()
+    page.wait_for_timeout(300)
+    # Ready to type: the opinion box has the focus (on an iPhone, the keyboard is up).
+    assert page.evaluate("document.activeElement && document.activeElement.getAttribute('data-testid')") == "comment-input"
+    assert page.locator("input[aria-hidden=true]").count() == 0  # the stand-in box is gone
