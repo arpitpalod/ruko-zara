@@ -153,44 +153,6 @@ function Block({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** The same arzi, smaller, above the reason sheet: still all there to judge by. */
-export function ArziCompact({ r }: { r: FeedItem }) {
-  const { t } = useT();
-  const { photo, broken } = usePhoto(r);
-  return (
-    <View style={{ flex: 1 }}>
-      <View style={s.cTop}>
-        {photo ? (
-          <View style={s.thumb}>
-            <Image source={{ uri: photo }} style={s.fill} resizeMode="contain" onError={broken} />
-          </View>
-        ) : (
-          <CatIcon category={r.category} size={52} />
-        )}
-        <View style={{ flex: 1 }}>
-          <Text style={s.cItem} numberOfLines={2}>
-            {r.item}
-          </Text>
-          <Text style={s.cPrice}>{inr(r.price_inr)}</Text>
-        </View>
-      </View>
-      <View style={s.cBody}>
-        <Text style={s.meta} numberOfLines={1}>
-          {catLabel(r.category, t)} · {ago(r.created_at, t)} · {r.handle}
-        </Text>
-        <Text style={s.body} numberOfLines={3}>
-          {r.reason}
-        </Text>
-        {r.alternative ? (
-          <Text style={s.small} numberOfLines={1}>
-            {t('card.cheaper', { alt: r.alternative })}
-          </Text>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
   fill: { width: '100%', height: '100%' },
   hero: { backgroundColor: '#FFFFFF', padding: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: M.outlineVariant },
@@ -211,9 +173,4 @@ const s = StyleSheet.create({
   opinion: { gap: 2, paddingVertical: 4 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 },
   moreT: { ...T.labelLarge, color: M.primary },
-  cTop: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 8 },
-  thumb: { width: 64, height: 64, borderRadius: R.md, backgroundColor: '#FFFFFF', borderWidth: StyleSheet.hairlineWidth, borderColor: M.outlineVariant, padding: 4, overflow: 'hidden' },
-  cItem: { ...T.titleMedium, color: M.onSurface },
-  cPrice: { ...T.titleLarge, fontWeight: '800', color: M.primary },
-  cBody: { paddingHorizontal: 18, gap: 6 },
 });

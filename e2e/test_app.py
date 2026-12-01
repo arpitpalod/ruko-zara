@@ -1,7 +1,7 @@
 import json
 import re
 
-from conftest import BASE, deck_vote, home_ready, open_app, open_profile, open_top_arzi, skip_decide
+from conftest import BASE, deck_vote, drag_vote, home_ready, open_app, open_profile, open_top_arzi, skip_decide
 
 
 def test_language_picker_english(page):
@@ -32,12 +32,8 @@ def test_vote_reveals_results(page):
     """The crowd's split stays hidden until you vote, so it doesn't sway you."""
     open_app(page, "English")
     skip_decide(page)
-    card = page.get_by_test_id("deck-card")
-    assert "%" not in card.inner_text()
-    page.get_by_test_id("deck-yes").click()
-    page.get_by_test_id("deck-why").wait_for()
-    assert "%" not in card.inner_text(), "split shown before the reason was picked"
-    page.get_by_test_id("reason-worth_price").click()
+    assert "%" not in page.get_by_test_id("deck-card").inner_text()
+    deck_vote(page, "yes")
     page.get_by_test_id("deck-note").get_by_text(re.compile(r"^You and \d+% said Buy it$")).wait_for()
 
 
@@ -198,25 +194,43 @@ def test_verified_voters_not_shown_yet(page):
     assert "Verified voters" not in page.inner_text("body")
 
 
-def test_vote_needs_a_reason(page):
-    """Buy it / Skip it opens that side's reasons; the vote counts only once a reason is picked (18 Nov)."""
+def test_reason_comes_with_the_drag(page):
+    """Dragging slowly shows that side's reasons on the edge; letting go votes with the lit one (1 Dec)."""
     open_app(page, "English")
     skip_decide(page)
-    page.get_by_test_id("deck-yes").click()
-    why = page.get_by_test_id("deck-why")
-    for r in ("You need it", "Worth the price", "Treat yourself"):
-        why.get_by_text(r, exact=True).wait_for()
-    assert why.get_by_text("Wait for a sale", exact=True).count() == 0, "Skip reasons shown for Buy it"
-    page.get_by_test_id("deck-undo").click()                          # changed their mind: no vote
-    why.wait_for(state="detached")
-    page.get_by_test_id("deck-no").click()
-    for r in ("Don't need it", "Wait for a sale", "Cheaper option exists", "Too much for this"):
-        why.get_by_text(r, exact=True).wait_for()
-    assert why.get_by_text("Treat yourself", exact=True).count() == 0
-    page.get_by_test_id("deck-undo").click()
-    why.wait_for(state="detached")
+    for m in ("rail", "fan", "dial"):  # the dev switcher shows all three
+        page.get_by_test_id(f"mode-{m}").wait_for()
+    drag_vote(page, "yes", 1, release=False)
+    assert page.get_by_test_id("reason-picked").inner_text() == "Worth the price"
+    for r in ("You need it", "Treat yourself"):
+        page.get_by_text(r, exact=True).wait_for()
+    assert page.get_by_text("Wait for a sale", exact=True).count() == 0, "Skip reasons shown for Buy it"
+    page.mouse.move(195, 300, steps=10)  # back to the middle: no vote
+    page.mouse.up()
+    page.wait_for_timeout(500)
+    drag_vote(page, "yes", 1)
+    drag_vote(page, "no", 0)
     page.evaluate("async () => { await window.__rzFlush(); }")
-    assert not [e for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"], "a vote without a reason"
+    cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+    assert cast == [{"side": "yes", "reason": "worth_price"}, {"side": "no", "reason": "dont_need"}], cast
+
+
+def test_vote_without_reason_asks_after(page):
+    """A button or a flick votes at once; the next card then asks why, without stopping anything."""
+    open_app(page, "English")
+    skip_decide(page)
+    deck_vote(page, "yes")
+    why = page.get_by_test_id("deck-ask-why")
+    why.get_by_text("Why buy it?").wait_for()
+    page.get_by_test_id("why-treat_yourself").click()
+    page.get_by_test_id("deck-note").get_by_text("Reason added").wait_for()
+    why.wait_for(state="detached")
+    deck_vote(page, "no")  # 2nd without a reason: not asked (only every third)
+    page.wait_for_timeout(300)
+    assert page.get_by_test_id("deck-ask-why").count() == 0
+    page.evaluate("async () => { await window.__rzFlush(); }")
+    cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+    assert cast == [{"side": "yes", "reason": None}, {"side": "yes", "reason": "treat_yourself"}, {"side": "no", "reason": None}], cast
 
 
 def test_reasons_tally_after_voting(page):
@@ -241,11 +255,13 @@ def test_reasons_tally_after_voting(page):
 def test_reasons_in_hinglish(page):
     open_app(page, "Hinglish")
     skip_decide(page)
-    page.get_by_test_id("deck-yes").click()
-    page.get_by_test_id("deck-why").get_by_text("Zaroorat hai", exact=True).wait_for()
-    page.get_by_test_id("deck-undo").click()
-    page.get_by_test_id("deck-no").click()
-    page.get_by_test_id("deck-why").get_by_text("Sale ka wait karo", exact=True).wait_for()
+    drag_vote(page, "yes", 0, release=False)
+    page.get_by_text("Zaroorat hai", exact=True).wait_for()
+    page.mouse.move(195, 300, steps=10)
+    page.mouse.up()
+    page.wait_for_timeout(500)
+    drag_vote(page, "no", 1, release=False)
+    page.get_by_text("Sale ka wait karo", exact=True).wait_for()
 
 
 def test_my_requests_has_post_button(page):
@@ -670,39 +686,23 @@ def _drag(page, el, dx):
 
 
 def test_home_is_the_deck(page):
-    """Home is a swipe deck (1 Dec): right = Buy it, left = Skip it, then one tap for the reason with the item
-    still in view; 'Your turn' after the third card; what's left at the end is the results list."""
+    """Home is a swipe deck (1 Dec): right = Buy it, left = Skip it, with the reason from the same drag;
+    'Your turn' after the third card; Results live on Profile."""
     open_app(page, "English")
     skip_decide(page)
     card = page.get_by_test_id("deck-card")
-    item = "Goa trip with college friends"  # the demo's top card
-    assert item in card.inner_text()
-    # Swipe right: the card waits with a "Why buy it?" sheet; the item is still on it. A drag is not a tap.
-    _drag(page, card, 320)
-    page.get_by_test_id("deck-why").get_by_text("Why buy it?").wait_for()
-    assert "/request/" not in page.url, "the drag opened the arzi"
-    assert item in card.inner_text(), (item, card.inner_text())
-    page.get_by_test_id("reason-need_it").click()
-    page.get_by_test_id("deck-note").get_by_text(re.compile(r"^You and \d+% said Buy it$")).wait_for()
-    # Swipe left: Skip it.
-    page.wait_for_timeout(400)
-    _drag(page, page.get_by_test_id("deck-card"), -320)
-    page.get_by_test_id("deck-why").get_by_text("Why skip it?").wait_for()
-    page.get_by_test_id("reason-wait_sale").click()
-    page.get_by_test_id("deck-note").get_by_text(re.compile(r"said Skip it$")).wait_for()
-    page.wait_for_timeout(400)
-    # A small drag springs back; Undo puts the card back; the round buttons do what swiping does.
-    _drag(page, page.get_by_test_id("deck-card"), 40)
+    assert "Goa trip with college friends" in card.inner_text()
+    _drag(page, card, 40)  # a small drag springs back and opens nothing
     page.wait_for_timeout(500)
-    assert page.get_by_test_id("deck-why").count() == 0
-    assert "/request/" not in page.url, "a short drag opened the arzi"
-    page.get_by_test_id("deck-yes").click()
-    page.get_by_test_id("deck-undo").click()
-    page.get_by_test_id("deck-why").wait_for(state="detached")
-    deck_vote(page, "no", "too_much")
+    assert "/request/" not in page.url
+    assert "Goa trip with college friends" in page.get_by_test_id("deck-card").inner_text()
+    drag_vote(page, "yes", 0)
+    page.get_by_test_id("deck-note").get_by_text(re.compile(r"^You and \d+% said Buy it$")).wait_for()
+    drag_vote(page, "no", 1)
+    page.get_by_test_id("deck-note").get_by_text(re.compile(r"said Skip it$")).wait_for()
+    deck_vote(page, "no")
     # After three cards: "Your turn", which carries what they type into the New request form.
-    turn = page.get_by_test_id("deck-turn")
-    turn.get_by_text("Your turn: what are you about to buy?").wait_for()
+    page.get_by_test_id("deck-turn").get_by_text("Your turn: what are you about to buy?").wait_for()
     page.get_by_test_id("deck-turn-input").fill("Air fryer")
     page.get_by_test_id("deck-ask").click()
     field = page.get_by_placeholder("e.g. Noise-cancelling headphones")
@@ -755,8 +755,8 @@ def test_finger_scrolls_the_card_and_swipes_it(browser, server):
     page.wait_for_timeout(400)
     scrolled = page.evaluate("() => Math.max(...[...document.querySelectorAll('[data-testid=deck-card] *')].map(e => e.scrollTop))")
     assert scrolled > 50, scrolled
-    assert page.get_by_test_id("deck-why").count() == 0, "a scroll counted as a vote"
+    assert "Goa trip with college friends" in card.inner_text(), "a scroll counted as a vote"
     finger(b["x"] + 120, b["y"] + 200, 260, 20)
-    page.get_by_test_id("deck-why").get_by_text("Why buy it?").wait_for()
+    page.get_by_test_id("deck-note").get_by_text(re.compile(r"said Buy it$")).wait_for()
     assert "/request/" not in page.url
     ctx.close()

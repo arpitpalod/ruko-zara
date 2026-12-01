@@ -1,23 +1,23 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { api } from '../lib/api';
 import { friendly, isGuestLimit } from '../lib/errors';
 import { applyVote } from '../lib/format';
-import { useT } from '../lib/i18n';
+import { useT, type Key } from '../lib/i18n';
 import { splitByInterest } from '../lib/interests';
 import { byScore, trendScore } from '../lib/rank';
-import type { VoteReason } from '../lib/reasons';
+import { REASONS, type VoteReason } from '../lib/reasons';
 import { openLogin } from '../lib/session';
 import { M, T } from '../lib/theme';
 import { track, trackOnce } from '../lib/track';
 import type { Comment, FeedItem, Outcome, Verdict } from '../lib/types';
-import { ArziCompact, ArziView } from './ArziView';
+import { ArziView } from './ArziView';
 import { DecideCard } from './FeedNudges';
-import { CirclePlus } from './Icon';
-import { cardStyle, SwipeCard, type SwipeControl, type SwipeSide } from './SwipeCard';
+import { CirclePlus, X } from './Icon';
+import { cardStyle, SwipeCard, type ReasonMode, type SwipeControl, type SwipeSide } from './SwipeCard';
 import { Button } from './ui';
-import { ReasonSheet, RoundVote } from './VoteControls';
+import { RoundVote } from './VoteControls';
 
 /**
  * Home is this deck (1 Dec: Arpit dropped the scrolling feed for it). The open requests you haven't voted
@@ -42,6 +42,7 @@ export function Deck({
   onVoted,
   decide,
   onDecide,
+  reasonMode = 'rail',
 }: {
   /** Open requests (not your own). Dealt again when `version` changes and something new came in. */
   rows: FeedItem[] | null;
@@ -53,6 +54,8 @@ export function Deck({
   onVoted: (r: FeedItem, v: Verdict) => void;
   decide?: FeedItem;
   onDecide: (r: FeedItem, o: Outcome | null) => void;
+  /** How the reasons show during a drag (three tried on dev, 1 Dec). */
+  reasonMode?: ReasonMode;
 }) {
   const { t } = useT();
   const { width } = useWindowDimensions();
@@ -62,7 +65,11 @@ export function Deck({
   const [deck, setDeck] = useState<Slot[] | null>(null);
   const [at, setAt] = useState(0);
   const [deal, setDeal] = useState(0); // each new deal starts its cards fresh
-  const [pending, setPending] = useState<SwipeSide | null>(null); // swiped, waiting for the reason
+  const [again, setAgain] = useState(0); // a card brought back after a failed vote starts fresh
+  // "Why?" after a vote without a reason (a flick or a button): on the next card, never in the way.
+  const [ask, setAsk] = useState<{ r: FeedItem; v: Verdict } | null>(null);
+  const noReason = useRef(0);
+  const failed = useRef<number | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [item, setItem] = useState('');
@@ -74,8 +81,8 @@ export function Deck({
 
   // A reload that brings nothing new (coming back from an arzi, say) leaves the deck where it was, and it
   // never deals while a reason is being picked.
-  const now = useRef({ deck, at, pending });
-  now.current = { deck, at, pending };
+  const now = useRef({ deck, at });
+  now.current = { deck, at };
   useEffect(() => {
     if (!rows) return;
     const t0 = Date.now();
@@ -86,13 +93,12 @@ export function Deck({
     const cur = now.current;
     const waiting = cur.deck?.slice(cur.at).flatMap((x) => (x.kind === 'arzi' ? [x.r.id] : []));
     const same = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
-    if (cur.pending || (waiting && same(waiting, fresh.map((r) => r.id)))) return;
+    if (waiting && same(waiting, fresh.map((r) => r.id))) return;
     const cards: Slot[] = fresh.map((r) => ({ kind: 'arzi', r }));
     cards.splice(Math.min(TURN_AFTER, cards.length), 0, { kind: 'turn' });
     setDeck(cards);
     setDeal((n) => n + 1);
     setAt(0);
-    setPending(null);
     trackOnce('feed_seen:deck', 'feed_seen', { tab: 'deck', items: todo.length });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version]);
@@ -115,59 +121,91 @@ export function Deck({
     };
   }, [topId, topComments]);
 
-  const next = () => {
-    setPending(null);
-    setAt((n) => n + 1);
+  // Move on from card i once it has flown off (unless its vote failed and it's back).
+  const gone = (i: number) => {
+    if (failed.current === i) return;
+    setAt((n) => (n === i ? i + 1 : n));
   };
 
-  const onSwipe = (side: SwipeSide) => {
+  const reasonsOf = (v: Verdict) => REASONS[v];
+  const labels = {
+    right: reasonsOf('approve').map((c) => t(`reason.${c}` as Key)),
+    left: reasonsOf('reject').map((c) => t(`reason.${c}` as Key)),
+  };
+
+  const onSwipe = (i: number, side: SwipeSide, reason: number | null) => {
     setErr(null);
-    if (slot?.kind === 'turn') {
-      track('nudge_ask', { action: 'not_now', via: 'deck' });
-      return next();
-    }
-    setResult(null);
-    track('vote_open', { side: side === 'right' ? 'yes' : 'no', via: 'deck' });
-    setPending(side);
-  };
-
-  const undo = () => {
-    setPending(null);
-    ctl.current?.back();
-  };
-
-  const vote = async (r: FeedItem, side: SwipeSide, reason: VoteReason) => {
-    if (busy.current) return;
+    setAsk(null);
+    failed.current = null;
+    const card = deck?.[i];
+    if (card?.kind === 'turn') return track('nudge_ask', { action: 'not_now', via: 'deck' });
+    if (card?.kind !== 'arzi') return;
     const v: Verdict = side === 'right' ? 'approve' : 'reject';
-    if (guestOut) {
-      undo();
-      return openLogin();
-    }
-    busy.current = true;
+    track('vote_open', { side: side === 'right' ? 'yes' : 'no', via: 'deck', reason: reason !== null });
+    vote(i, card.r, v, reason === null ? null : reasonsOf(v)[reason]);
+  };
+
+  /** Counts at once; the card is already flying. If it fails, the card comes back. */
+  const vote = async (i: number, r: FeedItem, v: Verdict, reason: VoteReason | null) => {
+    setResult(null);
     try {
-      await api.vote(r.id, v, reason);
-      // The split, now that they've voted (a logged-out preview has none to show yet).
-      if (!r.preview) {
-        const a = applyVote(r, v);
-        const yes = a.approve_count + (a.demo_approve ?? 0);
-        const no = a.reject_count + (a.demo_reject ?? 0);
-        const pct = Math.round((100 * (v === 'approve' ? yes : no)) / Math.max(1, yes + no));
-        setResult(t('deck.result', { pct, side: t(v === 'approve' ? 'card.yes' : 'card.no') }));
-      }
+      await api.vote(r.id, v, reason ?? undefined);
+      showSplit(r, v);
       onVoted(r, v);
-      ctl.current?.fly(side);
+      // Asked again only on every third vote without a reason (the first one included), so it never nags.
+      if (!reason && noReason.current++ % 3 === 0) setAsk({ r, v });
     } catch (e) {
       setErr(friendly(e, t));
-      undo();
+      failed.current = i;
+      setAt(i);
+      setAgain((n) => n + 1);
       if (isGuestLimit(e)) openLogin();
-    } finally {
-      busy.current = false;
     }
   };
 
-  const ask = () => {
+  // The split, now that they've voted (a logged-out preview has none to show yet).
+  const showSplit = (r: FeedItem, v: Verdict) => {
+    if (r.preview) return;
+    const a = applyVote(r, v);
+    const yes = a.approve_count + (a.demo_approve ?? 0);
+    const no = a.reject_count + (a.demo_reject ?? 0);
+    const pct = Math.round((100 * (v === 'approve' ? yes : no)) / Math.max(1, yes + no));
+    setResult(t('deck.result', { pct, side: t(v === 'approve' ? 'card.yes' : 'card.no') }));
+  };
+
+  // The strip: add the reason to the vote already cast, or flip it to the other side.
+  const addReason = async (code: VoteReason) => {
+    if (!ask) return;
+    const { r, v } = ask;
+    setAsk(null);
+    try {
+      await api.vote(r.id, v, code);
+      setResult(t('deck.reasonSaved'));
+    } catch (e) {
+      setErr(friendly(e, t));
+    }
+  };
+  const flip = async () => {
+    if (!ask) return;
+    const v: Verdict = ask.v === 'approve' ? 'reject' : 'approve';
+    const r = ask.r;
+    setAsk({ r, v });
+    try {
+      await api.vote(r.id, v);
+      showSplit({ ...r, my_vote: ask.v }, v);
+    } catch (e) {
+      setErr(friendly(e, t));
+    }
+  };
+  useEffect(() => {
+    if (!ask) return;
+    const id = setTimeout(() => setAsk(null), 8000);
+    return () => clearTimeout(id);
+  }, [ask]);
+
+  const askMine = () => {
     track('nudge_ask', { action: 'ask', via: 'deck' });
-    next();
+    setAt((n) => n + 1);
     router.push({ pathname: '/new', params: item.trim() ? { item: item.trim() } : {} });
   };
 
@@ -191,7 +229,8 @@ export function Deck({
         labels={false}
         dragX={dragX}
         ctl={ctl}
-        onSwipe={() => {
+        onSwipe={() => {}}
+        onGone={() => {
           onDecide(decide, answer.current);
           answer.current = null;
         }}
@@ -201,7 +240,7 @@ export function Deck({
             r={decide}
             onAnswer={(o) => {
               answer.current = o;
-              ctl.current?.fly(o === 'skipped' ? 'right' : 'left');
+              ctl.current?.swipe(o === 'skipped' ? 'right' : 'left');
             }}
           />
         </View>
@@ -211,22 +250,20 @@ export function Deck({
   else
     top = (
       <SwipeCard
-        key={`${deal}-${at}`}
+        key={`${deal}-${at}-${again}`}
         height={cardH}
-        hold={slot.kind === 'arzi'}
-        held={pending}
         labels={slot.kind === 'arzi'}
         dragX={dragX}
         ctl={ctl}
-        onSwipe={onSwipe}
-        onGone={next}
+        reasons={slot.kind === 'arzi' ? { mode: reasonMode, ...labels } : undefined}
+        blocked={slot.kind === 'arzi' && guestOut}
+        onBlocked={() => openLogin()}
+        onSwipe={(side, reason) => onSwipe(at, side, reason)}
+        onGone={() => gone(at)}
         testID={slot.kind === 'arzi' ? 'deck-card' : 'deck-turn'}
-        sheet={pending && slot.kind === 'arzi' ? <ReasonSheet floating side={pending} onPick={(code) => vote(slot.r, pending, code)} onUndo={undo} /> : null}
       >
         {slot.kind === 'turn' ? (
-          <Turn item={item} setItem={setItem} onAsk={ask} onLater={() => ctl.current?.swipe('left')} />
-        ) : pending ? (
-          <ArziCompact r={slot.r} />
+          <Turn item={item} setItem={setItem} onAsk={askMine} onLater={() => ctl.current?.swipe('left')} />
         ) : (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: BTN / 2 + 16 }} showsVerticalScrollIndicator={false}>
             <ArziView
@@ -240,7 +277,7 @@ export function Deck({
       </SwipeCard>
     );
 
-  const showRound = !!slot && !decide && !pending && slot.kind === 'arzi' && !!stageH;
+  const showRound = !!slot && !decide && slot.kind === 'arzi' && !!stageH;
   return (
     <View style={s.wrap}>
       <View style={s.noteRow}>
@@ -266,6 +303,16 @@ export function Deck({
         <View style={s.abs} pointerEvents="box-none">
           {top}
         </View>
+        {ask && stageH ? (
+          <WhyStrip
+            item={ask.r.item}
+            v={ask.v}
+            bottom={stageH - cardH + BTN / 2 + 14}
+            onPick={addReason}
+            onFlip={flip}
+            onClose={() => setAsk(null)}
+          />
+        ) : null}
         {showRound ? (
           <View style={[s.round, { top: cardH - BTN / 2 }]} pointerEvents="box-none">
             <RoundVote side="left" dragX={dragX} far={far} size={BTN} onPress={() => ctl.current?.swipe('left')} testID="deck-no" />
@@ -273,6 +320,38 @@ export function Deck({
           </View>
         ) : null}
       </View>
+    </View>
+  );
+}
+
+/**
+ * "Why Buy it?" for the vote just cast without a reason: sits above the buttons on the next card, goes
+ * away on the next swipe or after 8 seconds. One tap adds the reason; it can also flip the vote.
+ */
+function WhyStrip({ item, v, bottom, onPick, onFlip, onClose }: { item: string; v: Verdict; bottom: number; onPick: (c: VoteReason) => void; onFlip: () => void; onClose: () => void }) {
+  const { t } = useT();
+  const yes = v === 'approve';
+  const fg = yes ? M.onYesContainer : M.onNoContainer;
+  return (
+    <View style={[s.strip, { bottom, backgroundColor: yes ? M.yesContainer : M.noContainer }]} testID="deck-ask-why">
+      <View style={s.stripHead}>
+        <Text style={[s.stripT, { color: fg }]} numberOfLines={1}>
+          {t(yes ? 'reason.whyYes' : 'reason.whyNo')} <Text style={s.stripItem}>{item}</Text>
+        </Text>
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('deck.close')} hitSlop={10}>
+          <X size={18} color={fg} />
+        </Pressable>
+      </View>
+      <View style={s.chips}>
+        {REASONS[v].map((code) => (
+          <Pressable key={code} onPress={() => onPick(code)} style={[s.chip, { borderColor: yes ? M.yes : M.no }]} testID={`why-${code}`}>
+            <Text style={[s.chipT, { color: fg }]}>{t(`reason.${code}` as Key)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Pressable onPress={onFlip} hitSlop={6} testID="deck-flip">
+        <Text style={[s.flip, { color: fg }]}>{t('deck.changeTo', { side: t(yes ? 'card.no' : 'card.yes') })}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -325,6 +404,14 @@ const s = StyleSheet.create({
   loading: { backgroundColor: M.surfaceContainerLow },
   pad: { flex: 1, padding: 24, justifyContent: 'center', gap: 12 },
   round: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 36 },
+  strip: { position: 'absolute', left: 10, right: 10, borderRadius: 20, padding: 12, gap: 8, boxShadow: '0px 4px 14px rgba(35,26,22,0.18)' },
+  stripHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  stripT: { ...T.titleMedium, fontWeight: '800', flex: 1 },
+  stripItem: { ...T.body, fontWeight: '400' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: M.surfaceContainerLowest },
+  chipT: { ...T.labelLarge, fontWeight: '700' },
+  flip: { ...T.labelLarge, textDecorationLine: 'underline', paddingHorizontal: 2 },
   noteRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
   count: { ...T.labelMedium, color: M.onSurfaceVariant },
   pair: { flexDirection: 'row', gap: 12, marginTop: 8 },

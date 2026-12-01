@@ -85,11 +85,28 @@ def skip_decide(page):
 
 
 def deck_vote(page, side="yes", reason=None):
-    """Buy it (yes) or Skip it (no) on the top card, then a reason; the card flies off."""
+    """Buy it (yes) or Skip it (no) on the top card with the round button: counts at once, no reason."""
     page.get_by_test_id(f"deck-{side}").click()
-    page.get_by_test_id(f"reason-{reason or ('need_it' if side == 'yes' else 'wait_sale')}").click()
-    page.get_by_test_id("deck-why").wait_for(state="detached")
-    page.wait_for_timeout(350)
+    page.wait_for_timeout(450)  # the card flies off
+
+
+def drag_vote(page, side="yes", idx=0, release=True):
+    """Drag the top card that way slowly, finger at reason `idx` on the rail (1 Dec); let go to vote."""
+    card = page.get_by_test_id("deck-card")
+    b = card.bounding_box()
+    n = 3 if side == "yes" else 4
+    x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+    ry = b["y"] + b["height"] * (0.32 + 0.52 * idx / (n - 1))
+    d = 1 if side == "yes" else -1
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + d * 80, y, steps=8)
+    page.mouse.move(x + d * 190, ry, steps=10)
+    page.wait_for_timeout(150)
+    if release:
+        page.mouse.move(x + d * 200, ry, steps=8)  # slow: let go without a flick
+        page.mouse.up()
+        page.wait_for_timeout(450)
 
 
 def open_profile(page, which=None):

@@ -14,6 +14,7 @@ export { default as BadgeCheck } from 'lucide-react-native/icons/badge-check';
 export { default as ArrowLeft } from 'lucide-react-native/icons/arrow-left';
 export { default as Camera } from 'lucide-react-native/icons/camera';
 export { default as ChevronDown } from 'lucide-react-native/icons/chevron-down';
+export { default as ChevronUp } from 'lucide-react-native/icons/chevron-up';
 export { default as CircleCheck } from 'lucide-react-native/icons/circle-check';
 export { default as Eye } from 'lucide-react-native/icons/eye';
 export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
