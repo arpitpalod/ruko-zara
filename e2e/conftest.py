@@ -96,7 +96,7 @@ def drag_vote(page, side="yes", idx=0, release=True):
     b = card.bounding_box()
     n = 3 if side == "yes" else 4
     x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
-    ry = b["y"] + b["height"] * (0.32 + 0.52 * idx / (n - 1))
+    ry = b["y"] + b["height"] * (0.42 + 0.46 * idx / (n - 1))
     d = 1 if side == "yes" else -1
     page.mouse.move(x, y)
     page.mouse.down()

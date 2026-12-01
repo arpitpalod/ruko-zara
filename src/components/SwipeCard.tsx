@@ -350,12 +350,12 @@ export function SwipeCard({
   );
 }
 
-/** Rail slots run from under the stamp to just above the buttons. */
-const railY = (i: number, n: number, h: number) => h * (0.32 + (0.52 * i) / Math.max(1, n - 1));
+/** Rail slots run from below the stamp (which can show a two-line reason) to just above the buttons. */
+const railY = (i: number, n: number, h: number) => h * (0.42 + (0.46 * i) / Math.max(1, n - 1));
 
 /** Where the fan puts reason i: on an arc around where the drag started, kept on screen. */
 function fanAt(i: number, n: number, sx: number, sy: number, fw: number, h: number, yes: boolean) {
-  const W = 172;
+  const W = 224;
   const a = ((-50 + ((i + 0.5) * 100) / n) * Math.PI) / 180;
   const cx = sx + (yes ? 1 : -1) * 120 * Math.cos(a);
   const cy = sy + 120 * Math.sin(a);
@@ -383,7 +383,7 @@ function Reasons({
 }) {
   const yes = pick.side === 'right';
   const n = labels.length;
-  const W = 172;
+  const W = 224;
   const color = yes ? M.yes : M.no;
   return (
     <>
@@ -392,25 +392,27 @@ function Reasons({
         const on = i === pick.idx;
         const filling = hold && !on && pick.hover === i;
         return (
-          <View
-            key={label}
-            testID={on ? (hold ? 'reason-locked' : 'reason-picked') : filling ? 'reason-filling' : undefined}
-            style={[
-              s.pill,
-              { left: p.left, top: p.top, width: W, borderColor: color },
-              on ? { backgroundColor: color, transform: [{ scale: 1.08 }] } : null,
-              filling ? { transform: [{ scale: 1.05 }], borderWidth: 3 } : null,
-            ]}
-          >
-            {filling ? (
-              <Animated.View
-                style={[StyleSheet.absoluteFill, { backgroundColor: yes ? M.yesContainer : M.noContainer, width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]}
-              />
-            ) : null}
-            <Text style={[s.pillT, { color: on ? '#FFFFFF' : yes ? M.onYesContainer : M.onNoContainer }]} numberOfLines={1}>
-              {on && hold ? '✓ ' : ''}
-              {label}
-            </Text>
+          // A fixed-width slot (for placing), the pill inside sized to its words so none gets cut.
+          <View key={label} style={[s.slot, { left: p.left, top: p.top, width: W, alignItems: mode === 'fan' ? 'center' : yes ? 'flex-end' : 'flex-start' }]}>
+            <View
+              testID={on ? (hold ? 'reason-locked' : 'reason-picked') : filling ? 'reason-filling' : undefined}
+              style={[
+                s.pill,
+                { borderColor: color },
+                on ? { backgroundColor: color, transform: [{ scale: 1.06 }] } : null,
+                filling ? { transform: [{ scale: 1.04 }], borderWidth: 3 } : null,
+              ]}
+            >
+              {filling ? (
+                <Animated.View
+                  style={[StyleSheet.absoluteFill, { backgroundColor: yes ? M.yesContainer : M.noContainer, width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]}
+                />
+              ) : null}
+              <Text style={[s.pillT, { color: on ? '#FFFFFF' : yes ? M.onYesContainer : M.onNoContainer }]}>
+                {on && hold ? '✓ ' : ''}
+                {label}
+              </Text>
+            </View>
           </View>
         );
       })}
@@ -433,12 +435,13 @@ const s = StyleSheet.create({
     ...(Platform.OS === 'web' ? ({ userSelect: 'none', cursor: 'grab', touchAction: 'pan-y' } as object) : null),
   },
   over: { position: 'absolute', top: 0, left: 0, right: 0 },
-  stamp: { position: 'absolute', top: 26, alignItems: 'center', borderWidth: 4, borderRadius: R.sm, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.94)' },
+  stamp: { position: 'absolute', top: 26, alignItems: 'center', maxWidth: 168, borderWidth: 4, borderRadius: R.sm, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.94)' },
   stampYes: { left: 20, borderColor: M.yes },
   stampNo: { right: 20, borderColor: M.no },
   stampT: { ...T.headline, fontWeight: '900', letterSpacing: 0.5 },
-  dialT: { ...T.titleMedium, fontWeight: '800' },
-  pill: { position: 'absolute', height: 44, borderRadius: R.full, borderWidth: 2, backgroundColor: M.surfaceContainerLowest, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, overflow: 'hidden', ...E[2] },
+  dialT: { ...T.labelLarge, fontWeight: '800', textAlign: 'center' }, // narrow, so a long reason wraps instead of leaving the screen
+  slot: { position: 'absolute', height: 44, justifyContent: 'center' },
+  pill: { height: 44, maxWidth: '100%', borderRadius: R.full, borderWidth: 2, backgroundColor: M.surfaceContainerLowest, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, overflow: 'hidden', ...E[2] },
   fillLine: { height: 3, borderRadius: 2, alignSelf: 'flex-start', marginTop: 2 },
   pillT: { ...T.labelLarge, fontWeight: '700' },
 });
