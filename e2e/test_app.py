@@ -1,7 +1,7 @@
 import json
 import re
 
-from conftest import BASE, deck_vote, drag_vote, home_ready, open_app, open_profile, open_top_arzi, skip_decide
+from conftest import BASE, IPHONE_UA, deck_vote, drag_vote, home_ready, open_app, open_profile, open_top_arzi, skip_decide
 
 
 def test_language_picker_english(page):
@@ -899,47 +899,39 @@ def test_arzi_page_votes_sit_around_whatsapp(page):
     assert re.search(r"\b\d+ votes\b", body) is None, "vote count shown before voting"
 
 
-# A stand-in for the iPhone keyboard: the page keeps its height, only the visible part shrinks.
-FAKE_KEYBOARD = """
-(() => {
-  const v = new EventTarget();
-  Object.assign(v, { width: innerWidth, height: innerHeight, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 });
-  Object.defineProperty(window, 'visualViewport', { value: v, configurable: true });
-  window.__kb = (h) => { v.height = h; v.dispatchEvent(new Event('resize')); };
-})();
-"""
-
-
-def test_keyboard_keeps_the_arzi_page_scrollable(page):
-    """1-2 Dec: with the keyboard up (opinions button), the arzi page must still scroll, and the opinion box
-    sits right above the keyboard."""
-    page.add_init_script(FAKE_KEYBOARD)
-    open_app(page, "English")
+def test_drag_closes_the_keyboard_and_scrolls(browser, server):
+    """2 Dec: on an iPhone the arzi page wouldn't scroll with the keyboard up (opinions button). Now a drag
+    up or down closes the keyboard, like Instagram's comments, and the page scrolls. A drag that starts in
+    the opinion box keeps it."""
+    ctx = browser.new_context(user_agent=IPHONE_UA, viewport={"width": 393, "height": 662}, has_touch=True, is_mobile=True)
+    page = ctx.new_page()
+    page.goto(BASE + "/")
+    page.get_by_text("English", exact=True).click()
+    page.get_by_test_id("intro-go").click()
     skip_decide(page)
-    page.get_by_test_id("deck-opinions").click()
+    cdp = ctx.new_cdp_session(page)
+
+    def finger(x, y, dx, dy):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        for i in range(1, 16):
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + dx * i / 15, "y": y + dy * i / 15}]})
+            page.wait_for_timeout(16)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+    focused = "document.activeElement && document.activeElement.getAttribute('data-testid')"
+    page.get_by_test_id("deck-opinions").tap()
     page.wait_for_url(re.compile(r"/request/"))
-    page.get_by_test_id("comment-input").wait_for()
-    page.wait_for_timeout(300)
-    full = page.evaluate("innerHeight")
-    seen = full - 340
-    page.evaluate(f"window.__kb({seen})")
-    page.wait_for_timeout(100)
-    st = page.evaluate("(() => { const s = document.getElementById('root').style; return [s.position, s.height]; })()")
-    assert st == ["fixed", f"{seen}px"], st
+    page.get_by_test_id("vote-row").wait_for()
+    page.wait_for_timeout(500)
+    assert page.evaluate(focused) == "comment-input"
     box = page.get_by_test_id("comment-input").bounding_box()
-    assert box["y"] + box["height"] <= seen, "opinion box under the keyboard"
-    # The arzi still scrolls while typing.
-    first = page.get_by_test_id("vote-row").bounding_box()["y"]
-    page.mouse.move(200, 200)
-    page.mouse.wheel(0, 500)
-    page.wait_for_timeout(300)
-    assert page.get_by_test_id("vote-row").bounding_box()["y"] < first - 100, "page did not scroll"
-    assert page.evaluate("document.activeElement.getAttribute('data-testid')") == "comment-input"
-    # Typing done, keyboard gone: back to normal.
-    page.evaluate(f"document.activeElement.blur(); window.__kb({full})")
-    page.wait_for_timeout(100)
+    finger(box["x"] + 40, box["y"] + 20, 0, -40)  # in the opinion box: keeps typing
+    page.wait_for_timeout(200)
+    assert page.evaluate(focused) == "comment-input", "a drag in the opinion box closed it"
+    y0 = page.get_by_test_id("vote-row").bounding_box()["y"]
+    finger(200, 400, 3, -250)
+    page.wait_for_timeout(500)
+    assert page.evaluate(focused) != "comment-input", "keyboard still up after a drag"
+    assert page.get_by_test_id("vote-row").bounding_box()["y"] < y0 - 100, "page did not scroll"
     assert page.evaluate("document.getElementById('root').style.position") == ""
-    # Pinch-zoom (visible part shrinks, nobody typing) changes nothing.
-    page.evaluate(f"window.__kb({seen})")
-    page.wait_for_timeout(100)
-    assert page.evaluate("document.getElementById('root').style.position") == ""
+    ctx.close()

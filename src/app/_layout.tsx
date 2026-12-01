@@ -8,7 +8,7 @@ import { Logo, LogoFontReady, useLoadLogoFont } from '../components/Logo';
 import { LanguageProvider, useT } from '../lib/i18n';
 import { SessionProvider } from '../lib/session';
 import { M, T } from '../lib/theme';
-import { useFitKeyboard } from '../lib/fitKeyboard';
+import { useDragClosesKeyboard } from '../lib/dragClosesKeyboard';
 
 // Opening a shared link (/request/<id>) puts the feed underneath, so there's always a back button to it.
 export const unstable_settings = {
@@ -17,7 +17,7 @@ export const unstable_settings = {
 
 export default function RootLayout() {
   const logoFont = useLoadLogoFont(); // never blocks: the name uses the system font until it's in
-  useFitKeyboard();
+  useDragClosesKeyboard();
   return (
     <LogoFontReady.Provider value={logoFont}>
     <LanguageProvider>
