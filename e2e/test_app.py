@@ -821,3 +821,25 @@ def test_hold_dial_starts_empty(page):
     assert page.get_by_test_id("reason-picked").inner_text() == "✓ You need it"
     page.mouse.up()
     page.get_by_test_id("deck-saved").get_by_text("Buy it · You need it").wait_for()
+
+
+def test_back_button_brings_the_last_arzi_back(page):
+    """Back (1 Dec): the last arzi comes back showing your vote; swiping again changes it, and it never
+    uses up a guest vote."""
+    open_app(page, "English")
+    skip_decide(page)
+    assert page.get_by_test_id("deck-back").count() == 0  # nothing to go back to yet
+    drag_vote(page, "yes", 0)  # Goa: Buy it, reason from the rail
+    deck_vote(page, "no")      # iPhone: Skip it, no reason
+    page.get_by_test_id("deck-back").click()
+    page.get_by_test_id("deck-you-said").get_by_text("You said Skip it. Swipe to change").wait_for()
+    assert "iPhone 17 Pro (256GB)" in page.get_by_test_id("deck-card").inner_text()
+    page.get_by_test_id("deck-back").click()  # and once more: Goa, with its reason
+    page.get_by_test_id("deck-you-said").get_by_text("You said Buy it · You need it. Swipe to change").wait_for()
+    deck_vote(page, "yes")  # same way again: the reason stays
+    deck_vote(page, "yes")  # iPhone again: changed to Buy it
+    page.evaluate("async () => { await window.__rzFlush(); }")
+    cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+    assert cast[-2:] == [{"side": "yes", "reason": "need_it"}, {"side": "yes", "reason": None}], cast
+    open_profile(page, "Results")
+    page.get_by_text("You voted (2) · still open").wait_for()  # two arzi, not four votes

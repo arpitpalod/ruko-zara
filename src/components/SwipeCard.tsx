@@ -59,6 +59,7 @@ export function SwipeCard({
   reasons,
   blocked,
   onBlocked,
+  enterFrom,
   height,
   testID,
 }: {
@@ -75,6 +76,8 @@ export function SwipeCard({
   /** A swipe that counts springs back instead (a guest out of free votes). */
   blocked?: boolean;
   onBlocked?: () => void;
+  /** Brought back with the back button: slides in from the side it left by. */
+  enterFrom?: SwipeSide;
   height: number;
   testID?: string;
 }) {
@@ -104,7 +107,12 @@ export function SwipeCard({
   useEffect(() => {
     dragX?.setValue(0);
     const id = pos.x.addListener(({ value }) => dragX?.setValue(value));
+    if (enterFrom) {
+      pos.setValue({ x: (enterFrom === 'right' ? 1 : -1) * w * 1.2, y: 30 });
+      Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 8, tension: 50, useNativeDriver: false }).start();
+    }
     return () => pos.x.removeListener(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pos, dragX]);
 
   const buzz = () => {

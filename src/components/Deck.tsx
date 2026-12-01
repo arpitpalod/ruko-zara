@@ -14,7 +14,7 @@ import { track, trackOnce } from '../lib/track';
 import type { Comment, FeedItem, Outcome, Verdict } from '../lib/types';
 import { ArziView } from './ArziView';
 import { DecideCard } from './FeedNudges';
-import { CirclePlus, X } from './Icon';
+import { CirclePlus, Undo2, X } from './Icon';
 import { cardStyle, SwipeCard, type ReasonMode, type SwipeControl, type SwipeSide } from './SwipeCard';
 import { Button } from './ui';
 import { RoundVote } from './VoteControls';
@@ -75,6 +75,11 @@ export function Deck({
   const [saved, setSaved] = useState<{ r: FeedItem; v: Verdict; code: VoteReason; split: string | null } | null>(null);
   const noReason = useRef(0);
   const failed = useRef<number | null>(null);
+  // Back button (1 Dec, Arpit): the arzi voted on in this deal, latest last. Going back brings the card
+  // back showing your vote; swiping it again changes the vote (a vote can't be taken back without a
+  // database change, so swiping the same way keeps it, reason included).
+  const [history, setHistory] = useState<{ i: number; v: Verdict; reason: VoteReason | null }[]>([]);
+  const [revote, setRevote] = useState<{ i: number; v: Verdict; reason: VoteReason | null } | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [item, setItem] = useState('');
@@ -102,6 +107,8 @@ export function Deck({
     const cards: Slot[] = fresh.map((r) => ({ kind: 'arzi', r }));
     cards.splice(Math.min(TURN_AFTER, cards.length), 0, { kind: 'turn' });
     setDeck(cards);
+    setHistory([]);
+    setRevote(null);
     setDeal((n) => n + 1);
     setAt(0);
     trackOnce('feed_seen:deck', 'feed_seen', { tab: 'deck', items: todo.length });
@@ -147,7 +154,10 @@ export function Deck({
     if (card?.kind !== 'arzi') return;
     const v: Verdict = side === 'right' ? 'approve' : 'reject';
     track('vote_open', { side: side === 'right' ? 'yes' : 'no', via: 'deck', reason: reason !== null });
-    vote(i, card.r, v, reason === null ? null : reasonsOf(v)[reason]);
+    const prev = revote?.i === i ? revote : null;
+    setRevote(null);
+    const code = reason === null ? (prev && prev.v === v ? prev.reason : null) : reasonsOf(v)[reason];
+    vote(i, prev ? { ...card.r, my_vote: prev.v } : card.r, v, code);
   };
 
   /** Counts at once; the card is already flying. If it fails, the card comes back. */
@@ -155,6 +165,7 @@ export function Deck({
     setResult(null);
     try {
       await api.vote(r.id, v, reason ?? undefined);
+      setHistory((h) => [...h.filter((x) => x.i !== i), { i, v, reason }]);
       if (reasonHold && reason) setSaved({ r, v, code: reason, split: splitText(r, v) });
       else showSplit(r, v);
       onVoted(r, v);
@@ -223,6 +234,20 @@ export function Deck({
     return () => clearTimeout(id);
   }, [ask]);
 
+  const back = () => {
+    const last = history[history.length - 1];
+    if (!last) return;
+    track('next_card', { action: 'back', via: 'deck' });
+    setHistory((h) => h.slice(0, -1));
+    setRevote(last);
+    setAsk(null);
+    setSaved(null);
+    setResult(null);
+    failed.current = null;
+    setAt(last.i);
+    setAgain((n) => n + 1);
+  };
+
   const askMine = () => {
     track('nudge_ask', { action: 'ask', via: 'deck' });
     setAt((n) => n + 1);
@@ -276,7 +301,8 @@ export function Deck({
         dragX={dragX}
         ctl={ctl}
         reasons={slot.kind === 'arzi' ? { mode: reasonMode, hold: reasonHold, ...labels } : undefined}
-        blocked={slot.kind === 'arzi' && guestOut}
+        blocked={slot.kind === 'arzi' && guestOut && revote?.i !== at}
+        enterFrom={revote?.i === at ? (revote.v === 'approve' ? 'right' : 'left') : undefined}
         onBlocked={() => openLogin()}
         onSwipe={(side, reason) => onSwipe(at, side, reason)}
         onGone={() => gone(at)}
@@ -317,6 +343,15 @@ export function Deck({
         <View style={s.abs} pointerEvents="box-none">
           {top}
         </View>
+        {revote?.i === at && slot?.kind === 'arzi' && !decide ? (
+          <View style={s.toast} pointerEvents="none">
+            <Text style={s.toastT} testID="deck-you-said" numberOfLines={1}>
+              {t('deck.youSaid', {
+                side: t(revote.v === 'approve' ? 'card.yes' : 'card.no') + (revote.reason ? ` · ${t(`reason.${revote.reason}` as Key)}` : ''),
+              })}
+            </Text>
+          </View>
+        ) : null}
         {saved ? (
           <View style={[s.saved, { borderColor: saved.v === 'approve' ? M.yes : M.no }]} testID="deck-saved">
             <View style={{ flex: 1 }}>
@@ -355,9 +390,15 @@ export function Deck({
             onClose={() => setAsk(null)}
           />
         ) : null}
+        {!showRound && !decide && stageH && history.length && (slot?.kind === 'turn' || !slot) ? (
+          <View style={[s.round, { top: cardH - 24, justifyContent: 'center' }]} pointerEvents="box-none">
+            <BackBtn onPress={back} />
+          </View>
+        ) : null}
         {showRound ? (
           <View style={[s.round, { top: cardH - BTN / 2 }]} pointerEvents="box-none">
             <RoundVote side="left" dragX={dragX} far={far} size={BTN} onPress={() => ctl.current?.swipe('left')} testID="deck-no" />
+            {history.length ? <BackBtn onPress={back} /> : <View style={{ width: 48 }} />}
             <RoundVote side="right" dragX={dragX} far={far} size={BTN} onPress={() => ctl.current?.swipe('right')} testID="deck-yes" />
           </View>
         ) : null}
@@ -395,6 +436,22 @@ function WhyStrip({ item, v, bottom, onPick, onFlip, onClose }: { item: string; 
         <Text style={[s.flip, { color: fg }]}>{t('deck.changeTo', { side: t(yes ? 'card.no' : 'card.yes') })}</Text>
       </Pressable>
     </View>
+  );
+}
+
+/** Back to the last arzi you voted on. */
+function BackBtn({ onPress }: { onPress: () => void }) {
+  const { t } = useT();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={t('deck.back')}
+      testID="deck-back"
+      style={({ pressed }) => [s.back, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}
+    >
+      <Undo2 size={22} color={M.primary} strokeWidth={2.5} />
+    </Pressable>
   );
 }
 
@@ -457,6 +514,7 @@ const s = StyleSheet.create({
   savedSub: { ...T.bodySmall, color: M.onSurfaceVariant },
   change: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: M.surfaceContainerHigh },
   changeT: { ...T.labelLarge, color: M.onSurface },
+  back: { width: 48, height: 48, marginTop: 8, borderRadius: 24, backgroundColor: M.surfaceContainerLowest, borderWidth: 1.5, borderColor: M.outlineVariant, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 3px 8px rgba(35,26,22,0.2)' },
   toast: { position: 'absolute', top: 10, alignSelf: 'center', backgroundColor: M.inverseSurface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, zIndex: 5 },
   toastT: { ...T.labelLarge, color: M.inverseOnSurface },
   pair: { flexDirection: 'row', gap: 12, marginTop: 8 },
