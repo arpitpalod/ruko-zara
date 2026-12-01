@@ -3,7 +3,6 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Deck } from '../../components/Deck';
-import { reasonHoldFromLink, reasonModeFromLink } from '../../components/SwipeCard';
 import { SavingsHeader } from '../../components/SavingsHeader';
 import { UpdateBanner } from '../../components/UpdateBanner';
 import { api } from '../../lib/api';
@@ -105,8 +104,6 @@ export default function Home() {
         ) : null}
         {err ? <Text style={s.err}>{err}</Text> : null}
         <Deck
-          reasonMode={reasonModeFromLink}
-          reasonHold={reasonHoldFromLink}
           rows={open}
           version={version}
           picked={picked}

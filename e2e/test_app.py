@@ -198,11 +198,12 @@ def test_verified_voters_not_shown_yet(page):
 
 
 def test_reason_comes_with_the_drag(page):
-    """Dragging slowly shows that side's reasons on the edge; letting go votes with the lit one (1 Dec)."""
+    """Dragging slowly shows that side's reasons down the edge; resting on one locks it; letting go votes
+    with it (1 Dec)."""
     open_app(page, "English")
     skip_decide(page)
     drag_vote(page, "yes", 1, release=False)
-    assert page.get_by_test_id("reason-picked").inner_text() == "Worth the price"
+    assert page.get_by_test_id("reason-locked").inner_text() == "✓ Worth the price"
     for r in ("You need it", "Treat yourself"):
         page.get_by_text(r, exact=True).wait_for()
     assert page.get_by_text("Wait for a sale", exact=True).count() == 0, "Skip reasons shown for Buy it"
@@ -214,20 +215,6 @@ def test_reason_comes_with_the_drag(page):
     page.evaluate("async () => { await window.__rzFlush(); }")
     cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
     assert cast == [{"side": "yes", "reason": "worth_price"}, {"side": "no", "reason": "dont_need"}], cast
-
-
-def test_reason_style_comes_from_the_link(page):
-    """Dev links ?reasons=fan and ?reasons=dial show the other two ways (1 Dec); no switcher on screen."""
-    page.goto(BASE + "/?reasons=dial")
-    page.get_by_text("English", exact=True).click()
-    page.get_by_test_id("intro-go").click()
-    skip_decide(page)
-    assert page.get_by_test_id("reason-modes").count() == 0
-    assert page.get_by_text("7 to go").count() == 0 and page.get_by_text("Swipe right for Buy it, left for Skip it").count() == 0
-    drag_vote(page, "yes", 0, release=False)
-    assert page.get_by_test_id("reason-picked").inner_text() == "You need it"  # on the stamp
-    page.mouse.move(200, 330, steps=10)
-    page.mouse.up()
 
 
 def test_vote_without_reason_asks_after(page):
@@ -289,12 +276,12 @@ def test_voting_on_the_arzi_page_returns_to_the_deck(page):
 def test_reasons_in_hinglish(page):
     open_app(page, "Hinglish")
     skip_decide(page)
-    drag_vote(page, "yes", 0, release=False)
+    drag_vote(page, "yes", 0, release=False, rest=False)
     page.get_by_text("Zaroorat hai", exact=True).wait_for()
     page.mouse.move(195, 300, steps=10)
     page.mouse.up()
     page.wait_for_timeout(500)
-    drag_vote(page, "no", 1, release=False)
+    drag_vote(page, "no", 1, release=False, rest=False)
     page.get_by_text("Sale ka wait karo", exact=True).wait_for()
 
 
@@ -731,9 +718,9 @@ def test_home_is_the_deck(page):
     assert "/request/" not in page.url
     assert "Goa trip with college friends" in page.get_by_test_id("deck-card").inner_text()
     drag_vote(page, "yes", 0)
-    page.get_by_test_id("deck-note").get_by_text(re.compile(r"^You and \d+% said Buy it$")).wait_for()
+    page.get_by_test_id("deck-saved").get_by_text("Buy it · You need it").wait_for()
     drag_vote(page, "no", 1)
-    page.get_by_test_id("deck-note").get_by_text(re.compile(r"said Skip it$")).wait_for()
+    page.get_by_test_id("deck-saved").get_by_text("Skip it · Wait for a sale").wait_for()
     deck_vote(page, "no")
     # After three cards: "Your turn", which carries what they type into the New request form.
     page.get_by_test_id("deck-turn").get_by_text("Your turn: what are you about to buy?").wait_for()
@@ -797,14 +784,12 @@ def test_finger_scrolls_the_card_and_swipes_it(browser, server):
 
 
 def test_hold_to_pick_saves_only_a_chosen_reason(page):
-    """?pick=hold (1 Dec): passing over a reason picks nothing; resting on it locks it, the stamp says so,
-    and after letting go the toast says what was saved, with Change."""
-    page.goto(BASE + "/?pick=hold")
-    page.get_by_text("English", exact=True).click()
-    page.get_by_test_id("intro-go").click()
+    """Passing over a reason picks nothing; resting on it locks it, the stamp says so, and after letting go
+    the toast says what was saved, with Change (1 Dec)."""
+    open_app(page, "English")
     skip_decide(page)
     # Straight through: reasons show, none is lit, the vote has no reason.
-    drag_vote(page, "yes", 1, release=False)
+    drag_vote(page, "yes", 1, release=False, rest=False)
     assert page.get_by_test_id("reason-locked").count() == 0, "a reason was picked without resting on it"
     page.mouse.up()
     page.wait_for_timeout(500)
@@ -823,26 +808,6 @@ def test_hold_to_pick_saves_only_a_chosen_reason(page):
     page.evaluate("async () => { await window.__rzFlush(); }")
     cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
     assert cast == [{"side": "yes", "reason": None}, {"side": "yes", "reason": "worth_price"}, {"side": "yes", "reason": "need_it"}], cast
-
-
-def test_hold_dial_starts_empty(page):
-    page.goto(BASE + "/?pick=hold&reasons=dial")
-    page.get_by_text("English", exact=True).click()
-    page.get_by_test_id("intro-go").click()
-    skip_decide(page)
-    card = page.get_by_test_id("deck-card")
-    b = card.bounding_box()
-    x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
-    page.mouse.move(x, y)
-    page.mouse.down()
-    page.mouse.move(x + 200, y, steps=10)
-    page.wait_for_timeout(500)
-    assert page.get_by_test_id("reason-picked").count() == 0, "the dial started on a reason"
-    page.mouse.move(x + 205, y + 40, steps=4)  # one step down: the first reason
-    page.wait_for_timeout(500)
-    assert page.get_by_test_id("reason-picked").inner_text() == "✓ You need it"
-    page.mouse.up()
-    page.get_by_test_id("deck-saved").get_by_text("Buy it · You need it").wait_for()
 
 
 def test_back_button_brings_the_last_arzi_back(page):

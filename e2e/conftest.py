@@ -90,8 +90,9 @@ def deck_vote(page, side="yes", reason=None):
     page.wait_for_timeout(450)  # the card flies off
 
 
-def drag_vote(page, side="yes", idx=0, release=True):
-    """Drag the top card that way slowly, finger at reason `idx` on the rail (1 Dec); let go to vote."""
+def drag_vote(page, side="yes", idx=0, release=True, rest=True):
+    """Drag the top card that way slowly to reason `idx` on the rail; `rest` holds there long enough to
+    lock it (1 Dec: only a reason rested on counts). Let go to vote."""
     card = page.get_by_test_id("deck-card")
     b = card.bounding_box()
     n = 3 if side == "yes" else 4
@@ -102,7 +103,7 @@ def drag_vote(page, side="yes", idx=0, release=True):
     page.mouse.down()
     page.mouse.move(x + d * 80, y, steps=8)
     page.mouse.move(x + d * 190, ry, steps=10)
-    page.wait_for_timeout(150)
+    page.wait_for_timeout(500 if rest else 60)
     if release:
         page.mouse.move(x + d * 200, ry, steps=8)  # slow: let go without a flick
         page.mouse.up()

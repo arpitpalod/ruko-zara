@@ -16,7 +16,7 @@ import type { Comment, FeedItem, Outcome, Verdict } from '../lib/types';
 import { ArziView } from './ArziView';
 import { DecideCard } from './FeedNudges';
 import { CirclePlus, Undo2, X } from './Icon';
-import { cardStyle, SwipeCard, type ReasonMode, type SwipeControl, type SwipeSide } from './SwipeCard';
+import { cardStyle, SwipeCard, type SwipeControl, type SwipeSide } from './SwipeCard';
 import { Button } from './ui';
 import { RoundVote } from './VoteControls';
 
@@ -43,8 +43,6 @@ export function Deck({
   onVoted,
   decide,
   onDecide,
-  reasonMode = 'rail',
-  reasonHold = false,
 }: {
   /** Open requests (not your own). Dealt again when `version` changes and something new came in. */
   rows: FeedItem[] | null;
@@ -56,10 +54,6 @@ export function Deck({
   onVoted: (r: FeedItem, v: Verdict) => void;
   decide?: FeedItem;
   onDecide: (r: FeedItem, o: Outcome | null) => void;
-  /** How the reasons show during a drag (three tried on dev, 1 Dec). */
-  reasonMode?: ReasonMode;
-  /** Only a reason the person rested on counts, and the toast after says what was saved (?pick=hold). */
-  reasonHold?: boolean;
 }) {
   const { t } = useT();
   const { width } = useWindowDimensions();
@@ -182,7 +176,7 @@ export function Deck({
     try {
       await api.vote(r.id, v, reason ?? undefined);
       setHistory((h) => [...h.filter((x) => x.i !== i), { i, v, reason }]);
-      if (reasonHold && reason) setSaved({ r, v, code: reason, split: splitText(r, v) });
+      if (reason) setSaved({ r, v, code: reason, split: splitText(r, v) });
       else showSplit(r, v);
       onVoted(r, v);
       // Asked again only on every third vote without a reason (the first one included), so it never nags.
@@ -316,7 +310,7 @@ export function Deck({
         labels={slot.kind === 'arzi'}
         dragX={dragX}
         ctl={ctl}
-        reasons={slot.kind === 'arzi' ? { mode: reasonMode, hold: reasonHold, ...labels } : undefined}
+        reasons={slot.kind === 'arzi' ? labels : undefined}
         blocked={slot.kind === 'arzi' && guestOut && revote?.i !== at}
         enterFrom={revote?.i === at ? (revote.v === 'approve' ? 'right' : 'left') : undefined}
         onBlocked={() => openLogin()}
