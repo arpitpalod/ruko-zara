@@ -91,6 +91,72 @@ const comments: Comment[] = [
   { id: 'c5', request_id: 'r6', user_id: 'u1', handle: handles.u1, body: 'Health ka kharcha hai, le lo. Wrist pehle.', created_at: at(-8) },
 ];
 
+// Dev site only (1 Dec, Arpit: "at least 40 arzi to play with"): 42 more open arzi, with votes and a few
+// opinions. The tests' demo keeps the small set above, so its order stays known; the live build drops this
+// block entirely (the condition is fixed at build time).
+if (process.env.EXPO_PUBLIC_APP_ENV === 'dev') {
+  Object.assign(handles, {
+    u9: 'Kanjoos Kachua 31', u10: 'Sasta Sher 76', u11: 'Bachat Billi 58', u12: 'Hisaabi Hiran 14', u13: 'Chillar Chuha 202',
+    u14: 'Samajhdar Saand 47', u15: 'Sabar Siyaar 83', u16: 'Kanjoos Kauwa 19', u17: 'Sasta Sarus 66', u18: 'Bachat Bandar 25',
+  });
+  const more: [string, number, string, string, string | null, number, number][] = [
+    ["Sony WH-1000XM6 headphones", 29990, 'Gadgets', "Metro mein roz 2 ghante, shor se sir dard hota hai. Purane earphones ka ek side band ho gaya.", "Sony WH-CH720N ₹8,990", 30, 3],
+    ["Zara winter jacket", 7990, 'Fashion', "Delhi ki sardi aa rahi hai aur pichle saal wali jacket chhoti ho gayi.", "Decathlon jacket ₹2,999", 22, 5],
+    ["Weekend Instamart party order", 2400, 'Khana', "Saturday ko dost aa rahe hain. Ghar pe banane ka time nahi hai.", "Potluck kar lo", 6, 2],
+    ["Dyson Airwrap", 45900, 'Beauty', "Har din blow dry mein 30 minute jaate hain. Reels mein sab bol rahe hain life changing hai.", "Philips hair dryer ₹2,500", 44, 8],
+    ["Robot vacuum cleaner", 18999, 'Ghar', "Kaamwali hafte mein 3 din nahi aati aur dog ke baal har jagah hain.", "Normal vacuum ₹5,000", 36, 10],
+    ["Manali trip in December", 22000, 'Travel', "Kabhi snow nahi dekhi. Office se 5 din ki chhutti mil gayi hai.", "Mussoorie, paas aur sasta", 50, 4],
+    ["PS5 Slim", 44990, 'Fun', "Office ke baad relax karne ko kuch chahiye. Dost bhi online khelte hain.", "Second-hand PS4 ₹15,000", 28, 7],
+    ["Apple Watch SE", 24900, 'Health', "Running shuru ki hai, steps aur heart rate track karna hai.", "Fitness band ₹3,500", 18, 9],
+    ["Kindle Paperwhite", 16999, 'Gadgets', "Phone pe padhne se aankhein dukhti hain. Saal mein 20 kitabein padhta hoon.", "Library card ₹500", 26, 6],
+    ["Gold earrings for Maa (Diwali)", 32000, 'Fashion', "Maa ne kabhi apne liye kuch nahi liya. Pehli baar main dila sakta hoon.", null, 40, 12],
+    ["Ergonomic office chair", 14500, 'Ghar', "Work from home 3 din, kamar dard roz ka ho gaya hai.", "Cushion + footrest ₹1,800", 32, 3],
+    ["Concert tickets (2, gold section)", 9500, 'Fun', "Girlfriend ka birthday hai aur uska favourite singer aa raha hai.", "Silver section ₹4,000", 10, 2],
+    ["Protein powder (2 kg)", 5600, 'Health', "Gym trainer bol raha hai protein kam hai. Diet mein dal paneer kam hai.", "Ghar ka sattu", 14, 11],
+    ["Second-hand Activa", 42000, 'Other', "Office 9 km door hai, auto mein roz ₹300 jaate hain.", "Metro + cycle", 60, 20],
+    ["iPad Air for notes", 59900, 'Gadgets', "MBA shuru hua hai, case studies padhni hain. Sab iPad pe notes lete hain.", "Second-hand iPad ₹18,000", 34, 5],
+    ["Designer lehenga for cousin's wedding", 38000, 'Fashion', "Shaadi mein sab dekhte hain. Shayad ek hi baar pehnungi.", "Rent kar lo ₹6,000 mein", 48, 14],
+    ["Biryani subscription (12 meals)", 3600, 'Khana', "Akela rehta hoon, khana banana nahi aata. Roz order karne se sasta hai.", "Cooking class + tiffin", 20, 1],
+    ["Laser hair removal (6 sessions)", 24000, 'Beauty', "Har mahine waxing ka dard aur ₹1,500. Do saal mein paisa wasool.", "Trimmer ₹2,000", 52, 16],
+    ["Smart TV 55 inch", 42990, 'Ghar', "Purana 32 inch wala hai. IPL aur movies ke liye bada chahiye.", "43 inch ₹26,000", 38, 6],
+    ["Bali honeymoon package", 115000, 'Travel', "Shaadi February mein hai. Dono ki pehli international trip hogi.", "Andaman ₹70,000", 70, 18],
+    ["Seiko 5 watch", 21500, 'Fashion', "Pehli salary ka gift khud ko. Bachpan se chahiye thi.", "Casio ₹4,000", 24, 4],
+    ["Air purifier", 12999, 'Health', "AQI 400 hai, bachche ko raat mein khansi ho rahi hai.", null, 16, 3],
+    ["Guitar + online classes", 11000, 'Fun', "10 saal se seekhna hai. Is baar 6 mahine ka plan banaya hai.", "OLX guitar ₹3,000", 42, 9],
+    ["Coffee pods (100)", 4500, 'Khana', "Machine le li thi, ab pods khatam. Har cup ₹45 ka padta hai.", "Normal coffee powder", 8, 22],
+    ["Sunscreen + vitamin C serum", 1899, 'Beauty', "Dermatologist ne tan ke liye bola. Combo pe 30% off hai.", "Sirf sunscreen", 12, 2],
+    ["Standing desk", 19500, 'Ghar', "Din mein 10 ghante baithta hoon. Doctor ne khade hokar kaam karne ko bola.", "Laptop stand ₹1,500", 46, 13],
+    ["Thailand trip with friends", 55000, 'Travel', "Boys trip, 4 log. Flight deal abhi mil rahi hai.", "Vietnam sasta hai", 30, 5],
+    ["English willow cricket bat", 15500, 'Fun', "Weekend league mein khelta hoon. Kashmir willow toot gaya.", "Kashmir willow ₹4,000", 22, 8],
+    ["Gym membership (1 year)", 18000, 'Health', "Saal ka plan sasta pad raha hai. Par pichli baar 2 mahine hi gaya tha.", "Monthly ₹2,000", 26, 4],
+    ["Used Royal Enfield Classic 350", 120000, 'Other', "Ladakh trip ka sapna hai. Dost bech raha hai, 2 saal purani.", "Trip ke liye bike rent", 66, 19],
+    ["New phone for Papa", 74999, 'Gadgets', "Unka phone 6 saal purana hai, WhatsApp hang hota hai.", "Mid-range phone ₹38,000", 28, 6],
+    ["Jeans (buy 2 get 1)", 8997, 'Fashion', "Offer chal raha hai aur saari jeans phat gayi hain.", "Ek abhi, baaki sale mein", 6, 1],
+    ["Dining membership (1 year)", 4000, 'Khana', "Hafte mein ek baar bahar khana banta hai. Membership se sasta padega.", null, 18, 7],
+    ["Hair spa + keratin", 6500, 'Beauty', "Baal bahut frizzy hain aur shaadi ka season hai.", "Ghar pe hair mask", 30, 10],
+    ["Front-load washing machine", 34000, 'Ghar', "Purani machine 9 saal ki hai, ab har mahine repair.", "Top load ₹18,000", 54, 15],
+    ["Kedarnath trip with parents", 14000, 'Travel', "Mummy papa ki bahut ichha hai. Is saal nahi gaye toh phir mushkil.", null, 40, 6],
+    ["Board games bundle", 5200, 'Fun', "Ghar pe dost aate hain toh sab phone hi dekhte rehte hain.", "Ek game abhi, ek baad mein", 14, 3],
+    ["Electric toothbrush", 3999, 'Health', "Dentist ne bola gums kharab ho rahe hain brushing se.", "Soft manual brush ₹150", 10, 2],
+    ["Data science course", 35000, 'Other', "Career switch karna hai. 6 mahine ki EMI ka option hai.", "Free YouTube + Kaggle", 58, 12],
+    ["Smart ring", 28999, 'Gadgets', "Sleep track karni hai, neend theek nahi aati.", "Phone ka sleep app", 36, 7],
+    ["Kanjeevaram silk saree", 12500, 'Fashion', "Har Pongal pe naya leti hoon, is baar asli Kanjeevaram chahiye.", "Cotton silk ₹4,000", 26, 9],
+    ["Mixer grinder (750W)", 4999, 'Ghar', "Purana wala dosa batter nahi pees pata.", null, 12, 4],
+  ];
+  more.forEach(([item, price_inr, category, reason, alternative, left, ago], i) => {
+    const id = `d${i + 1}`;
+    rows.push({ id, user_id: `u${9 + (i % 10)}`, item, price_inr, category, reason, alternative, closes_at: at(left), outcome: null, created_at: at(-ago), link: null });
+    seedVotes(id, ((i * 7) % 33) + 2, ((i * 11) % 29) + 2);
+  });
+  const said = ['Pehle ek mahine ruk ke dekho.', 'Le lo, kaam ki cheez hai.', 'Sale mein aadhe daam mein milega.', 'Zaroorat hai toh soch mat.', 'Purana wala theek karwa lo pehle.'];
+  ['d1', 'd4', 'd7', 'd15', 'd20', 'd30'].forEach((rid, i) =>
+    [0, 1].forEach((k) => {
+      const uid = `u${1 + ((i + k * 3) % 6)}`;
+      comments.push({ id: `dc${i}${k}`, request_id: rid, user_id: uid, handle: handles[uid], body: said[(i + k) % said.length], created_at: at(-1 - k) });
+    }),
+  );
+}
+
 let seq = 100;
 const blocked = new Set<string>();
 const visible = (userId: string) => !blocked.has(userId);
