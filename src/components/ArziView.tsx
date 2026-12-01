@@ -57,6 +57,7 @@ export function ArziView({
   showVotes = true,
   showAsker = false,
   deck = false,
+  onOpen,
   footer,
 }: {
   r: FeedItem;
@@ -72,6 +73,8 @@ export function ArziView({
    *  at it (Arpit, 1 Dec: not a row of its own). The deck leaves it out. */
   showAsker?: boolean;
   deck?: boolean;
+  /** Deck: a tap on the card opens the arzi page. */
+  onOpen?: () => void;
   footer?: ReactNode;
 }) {
   const { t } = useT();
@@ -109,8 +112,9 @@ export function ArziView({
       ) : null}
     </>
   );
-  const lines = () => (
-    <Pressable onPress={tap(() => setOpen((o) => !o))} style={{ gap: 4 }} testID="arzi-lines">
+  // Why and Cheaper as short lines. On the deck a tap opens the arzi page (full text there).
+  const lines = (toggle = true) => (
+    <Pressable onPress={toggle ? tap(() => setOpen((o) => !o)) : undefined} disabled={!toggle} style={{ gap: 4 }} testID="arzi-lines">
       <Text style={s.line} numberOfLines={open ? undefined : 2}>
         <Text style={s.lineL}>{t('arzi.whyShort')} </Text>
         {r.reason}
@@ -126,7 +130,7 @@ export function ArziView({
 
   if (deck) {
     return (
-      <View>
+      <Pressable onPress={onOpen ? tap(onOpen) : undefined} disabled={!onOpen} accessibilityHint={onOpen ? t('deck.open') : undefined} testID="deck-open-card">
         <View style={s.tRow}>
           {photo ? null : <CatIcon category={r.category} size={32} />}
           <Text style={s.tItem} numberOfLines={2}>
@@ -139,9 +143,9 @@ export function ArziView({
             <Image source={{ uri: photo }} style={s.fill} resizeMode="contain" onError={broken} accessibilityLabel={t('card.photo', { item: r.item })} />
           </View>
         ) : null}
-        <View style={s.tHead}>{lines()}</View>
+        <View style={s.tHead}>{lines(false)}</View>
         <View style={[s.blocks, { paddingTop: 4 }]}>{rest}</View>
-      </View>
+      </Pressable>
     );
   }
 

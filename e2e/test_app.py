@@ -870,3 +870,11 @@ def test_tinder_style_buttons_under_the_card(page):
     # Ready to type: the opinion box has the focus (on an iPhone, the keyboard is up).
     assert page.evaluate("document.activeElement && document.activeElement.getAttribute('data-testid')") == "comment-input"
     assert page.locator("input[aria-hidden=true]").count() == 0  # the stand-in box is gone
+
+
+def test_tap_on_a_card_opens_the_arzi(page):
+    open_app(page, "English")
+    skip_decide(page)
+    page.get_by_test_id("deck-card").get_by_text("Goa trip with college friends").click()
+    page.wait_for_url(re.compile(r"/request/"))
+    page.get_by_text("Share on WhatsApp").wait_for()

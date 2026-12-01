@@ -274,6 +274,7 @@ export function Deck({
               r={revote?.i === at ? applyVote(slot.r, revote.v) : slot.r}
               photoH={photoH}
               deck
+              onOpen={() => router.push(`/request/${slot.r.id}`)}
               opinions={opinions?.id === slot.r.id ? opinions.list : null}
               onOpinions={() => open(slot.r.id)}
             />
