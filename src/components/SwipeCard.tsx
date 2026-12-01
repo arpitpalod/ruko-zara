@@ -105,8 +105,10 @@ export function SwipeCard({
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_, g) =>
-          !cb.current.held && !gone.current && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
+        // Sideways wins over the card's own up-down scrolling; once dragging, the card keeps the finger.
+        onMoveShouldSetPanResponderCapture: (_, g) =>
+          !cb.current.held && !gone.current && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+        onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
           buzzed.current = false;
         },

@@ -9,16 +9,23 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { InstallHint } from '../../components/InstallHint';
 import { RequestCard } from '../../components/RequestCard';
 import { friendly } from '../../lib/errors';
-import { api } from '../../lib/api';
+import { api, isDemo } from '../../lib/api';
 import { inr } from '../../lib/format';
 import { LANGS, useT } from '../../lib/i18n';
 import { LEGAL, WEB_BASE, openLink } from '../../lib/legal';
 import { shareOnWhatsApp } from '../../lib/share';
 import { useSession, openLogin } from '../../lib/session';
 import { M, R, T } from '../../lib/theme';
-import type { FeedItem, Outcome } from '../../lib/types';
+import type { VoteReason } from '../../lib/reasons';
+import type { FeedItem, Outcome, Verdict } from '../../lib/types';
 
-/** Meri Arzi — your requests, outcomes and money saved. */
+/**
+ * Profile (renamed from My requests, 1 Dec): money saved, your account, and two lists: Results (arzi you
+ * voted on that are still open, then everyone's closed arzi; moved here from the old feed) and your own
+ * requests. Someone who has never posted starts on Results.
+ */
+type Tab = 'results' | 'mine';
+type Row = FeedItem | { header: string; id: string };
 export default function Mine() {
   const { user, setUser } = useSession();
   const { t, lang, setLang } = useT();
@@ -27,19 +34,47 @@ export default function Mine() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [hiddenCount, setHiddenCount] = useState<number | null>(null); // admins only
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [voted, setVoted] = useState<FeedItem[]>([]);
+  const [closed, setClosed] = useState<FeedItem[]>([]);
+  const [banned, setBanned] = useState<Set<string>>(new Set()); // admins only
 
   const load = useCallback(async () => {
     setLoading(true);
     if (user.isAdmin) adminHiddenArzi().then((r) => setHiddenCount(r.items.length), () => setHiddenCount(null));
     try {
       setErr(null);
-      setItems(await api.mine());
+      const [mineRows, open, done, bannedIds] = await Promise.all([
+        api.mine(),
+        api.feed('open'),
+        api.feed('closed'),
+        user.isAdmin ? api.adminBannedIds().catch(() => [] as string[]) : Promise.resolve([] as string[]),
+      ]);
+      const bannedSet = new Set(bannedIds);
+      // Admins: hidden arzi and banned people's arzi live on their own page.
+      const keep = (rows: FeedItem[]) => (user.isAdmin ? rows.filter((r) => !r.hidden && !bannedSet.has(r.user_id)) : rows);
+      setItems(mineRows);
+      setVoted(keep(open).filter((r) => r.my_vote && r.user_id !== user.id));
+      setClosed(keep(done));
+      setBanned(bannedSet);
+      setTab((x) => x ?? (mineRows.length ? 'mine' : 'results'));
     } catch (e: any) {
       setErr(friendly(e, t));
+      setTab((x) => x ?? 'mine');
     } finally {
       setLoading(false);
     }
-  }, [user.isAdmin]);
+  }, [user.isAdmin, user.id]);
+
+  // Changing a vote on an arzi that's still open.
+  const changeVote = async (id: string, v: Verdict, reason: VoteReason) => {
+    try {
+      await api.vote(id, v, reason);
+    } catch (e: any) {
+      setErr(friendly(e, t));
+    }
+    load();
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -87,13 +122,21 @@ export default function Mine() {
     }
   };
 
+  const rows: Row[] =
+    tab === 'results'
+      ? [
+          ...(voted.length ? [{ header: t('feed.votedHeader', { n: voted.length }), id: 'h-voted' }, ...voted] : []),
+          ...(closed.length ? [{ header: t('feed.tabResults'), id: 'h-closed' }, ...closed] : []),
+        ]
+      : items;
+
   const saved = items.filter((x) => x.outcome === 'skipped').reduce((a, x) => a + x.price_inr, 0);
   const skipped = items.filter((x) => x.outcome === 'skipped').length;
 
   return (
     <FlatList
       testID="mine-page"
-      data={items}
+      data={tab ? rows : []}
       keyExtractor={(x) => x.id}
       contentContainerStyle={s.list}
       refreshing={loading}
@@ -116,6 +159,19 @@ export default function Mine() {
             ) : null}
           </View>
           {err ? <Text style={s.err}>{err}</Text> : null}
+          {isDemo ? <Text style={s.demo}>{t('feed.demo')}</Text> : null}
+          {tab ? (
+            <View style={{ marginTop: 18 }}>
+              <Segmented
+                options={[
+                  { value: 'results' as Tab, label: t('feed.tabResults') },
+                  { value: 'mine' as Tab, label: t('mine.tabMine') },
+                ]}
+                value={tab}
+                onChange={setTab}
+              />
+            </View>
+          ) : null}
         </View>
       }
       ListFooterComponent={
@@ -162,8 +218,13 @@ export default function Mine() {
           )}
         </View>
       }
-      ListEmptyComponent={loading ? undefined : <Text style={s.empty}>{t('mine.empty')}</Text>}
-      renderItem={({ item }) => (
+      ListEmptyComponent={loading || !tab ? undefined : <Text style={s.empty}>{t(tab === 'mine' ? 'mine.empty' : 'feed.emptyResults')}</Text>}
+      renderItem={({ item }) =>
+        'header' in item ? (
+          <Text style={s.sectionH}>{item.header}</Text>
+        ) : tab === 'results' ? (
+          <RequestCard r={item} meId={user.id} onVote={changeVote} onPress={() => router.push(`/request/${item.id}`)} authorBanned={banned.has(item.user_id)} />
+        ) : (
         <View style={{ gap: 8 }}>
           <RequestCard r={item} meId={user.id} onPress={() => router.push(`/request/${item.id}`)} />
           {!item.outcome ? (
@@ -176,7 +237,8 @@ export default function Mine() {
             </View>
           ) : null}
         </View>
-      )}
+        )
+      }
     />
   );
 }
@@ -190,6 +252,8 @@ const s = StyleSheet.create({
   heroBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   err: { ...T.body, color: M.no, marginTop: 6 },
   empty: { ...T.body, textAlign: 'center', color: M.onSurfaceVariant, marginTop: 30 },
+  sectionH: { ...T.titleMedium, color: M.onSurface, marginTop: 8 },
+  demo: { ...T.labelMedium, color: M.onPrimaryContainer, marginTop: 10, opacity: 0.8 },
   decide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, flexWrap: 'wrap', gap: 8 },
   decideQ: { ...T.titleSmall, fontSize: 13, color: M.onSurfaceVariant },
   account: { marginTop: 16, gap: 16, paddingHorizontal: 4, paddingBottom: 24 },

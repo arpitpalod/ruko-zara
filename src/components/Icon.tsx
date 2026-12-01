@@ -33,7 +33,15 @@ export { default as ArrowUpRight } from 'lucide-react-native/icons/arrow-up-righ
 export { default as Send } from 'lucide-react-native/icons/send';
 export { default as LogOut } from 'lucide-react-native/icons/log-out';
 export { default as Undo2 } from 'lucide-react-native/icons/undo-2';
-export { default as Layers } from 'lucide-react-native/icons/layers';
+export { default as Smartphone } from 'lucide-react-native/icons/smartphone';
+export { default as Shirt } from 'lucide-react-native/icons/shirt';
+export { default as Utensils } from 'lucide-react-native/icons/utensils';
+export { default as Sparkles } from 'lucide-react-native/icons/sparkles';
+export { default as Sofa } from 'lucide-react-native/icons/sofa';
+export { default as Plane } from 'lucide-react-native/icons/plane';
+export { default as Ticket } from 'lucide-react-native/icons/ticket';
+export { default as Dumbbell } from 'lucide-react-native/icons/dumbbell';
+export { default as Package } from 'lucide-react-native/icons/package';
 
 export type LucideIcon = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 

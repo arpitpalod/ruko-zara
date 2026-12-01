@@ -33,7 +33,7 @@ interface Props {
 const SHOW_VERIFIED_VOTES = false;
 
 export function RequestCard({ r: real, meId, onVote, onPress, full, authorBanned, reasons }: Props) {
-  const { t, lang } = useT();
+  const { t } = useT();
   const viewer = useUser();
   // Which side's reasons are open. A vote is cast only when a reason is picked (one more tap).
   const [picking, setPicking] = useState<Verdict | null>(null);
@@ -47,11 +47,6 @@ export function RequestCard({ r: real, meId, onVote, onPress, full, authorBanned
     : real;
   const left = timeLeft(r.closes_at, t);
   const mine = !!meId && r.user_id === meId;
-  // A preview (not signed in yet) of an open arzi carries only the total, never the split.
-  const total = r.preview && r.vote_total != null ? r.vote_total : r.approve_count + r.reject_count;
-  const vTotal = (r.verified_approve ?? 0) + (r.verified_reject ?? 0);
-  const yesPct = total ? Math.round((r.approve_count / total) * 100) : 0;
-  const showResults = !(r.preview && left) && (!!r.my_vote || mine || !left || viewer.isAdmin);
   const canVote = !mine && !!left && !!onVote;
   const footer = [left ?? verdictText(r, t), r.comment_count > 0 ? t('card.comments', { n: r.comment_count }) : null]
     .filter(Boolean)
@@ -99,43 +94,7 @@ export function RequestCard({ r: real, meId, onVote, onPress, full, authorBanned
         </Pressable>
       ) : null}
 
-      {showResults && total > 0 ? (
-        <View style={s.results}>
-          <View style={s.bar}>
-            {r.approve_count > 0 ? <View style={{ flex: r.approve_count, backgroundColor: M.yes, borderRadius: R.full }} /> : null}
-            {r.reject_count > 0 ? <View style={{ flex: r.reject_count, backgroundColor: M.no, borderRadius: R.full }} /> : null}
-          </View>
-          <View style={s.row}>
-            <Text style={s.resultT}>{t('card.result', { p: yesPct })}</Text>
-            <Text style={s.meta}>
-              {t('card.votes', { n: total })}
-              {demo ? ` · ${t('card.demo')}` : ''}
-            </Text>
-          </View>
-          {full && reasons?.length ? <ReasonTally reasons={reasons} votes={real.approve_count + real.reject_count} /> : null}
-          {SHOW_VERIFIED_VOTES && vTotal > 0 && vTotal < total ? (
-            <IconText icon={BadgeCheck} size={13} color={M.onSurfaceVariant} style={s.verifiedT} box={{ marginTop: 6 }}>
-              {t('card.verified', { p: Math.round((100 * (r.verified_approve ?? 0)) / vTotal), n: vTotal })}
-            </IconText>
-          ) : null}
-        </View>
-      ) : (
-        <Text style={[s.meta, s.results]}>
-          {total === 0 ? t('card.firstVote') : r.my_vote ? t('card.votes', { n: total }) : `${t('card.votes', { n: total })} · ${t('card.hidden')}`}
-        </Text>
-      )}
-
-      {r.outcome ? (
-        <IconText
-          icon={r.outcome === 'skipped' ? PartyPopper : ShoppingBag}
-          color={r.outcome === 'skipped' ? M.onYesContainer : M.onSurfaceVariant}
-          size={16}
-          box={[s.badge, r.outcome === 'skipped' ? { backgroundColor: M.yesContainer } : null]}
-          style={s.badgeT}
-        >
-          {r.outcome === 'skipped' ? t('card.skipped', { amt: inr(r.price_inr) }) : t('card.bought')}
-        </IconText>
-      ) : null}
+      <VoteResults r={real} meId={meId} reasons={full ? reasons : undefined} />
 
       {canVote ? (
         <View style={s.btns}>
@@ -182,6 +141,68 @@ export function RequestCard({ r: real, meId, onVote, onPress, full, authorBanned
 
       {footer ? <Text style={[s.meta, { marginTop: 10 }]}>{footer}</Text> : null}
     </Card>
+  );
+}
+
+/**
+ * The crowd's answer: the split bar, "% say buy it", votes, why people voted (when given) and what the
+ * poster did. Hidden until you vote, except on your own arzi, after voting closes, and for admins.
+ */
+export function VoteResults({ r: real, meId, reasons }: { r: FeedItem; meId: string; reasons?: ReasonCount[] }) {
+  const { t } = useT();
+  const viewer = useUser();
+  const demo = (real.demo_approve ?? 0) + (real.demo_reject ?? 0) > 0;
+  const r = demo
+    ? { ...real, approve_count: real.approve_count + (real.demo_approve ?? 0), reject_count: real.reject_count + (real.demo_reject ?? 0) }
+    : real;
+  const left = timeLeft(r.closes_at, t);
+  const mine = !!meId && r.user_id === meId;
+  const total = r.preview && r.vote_total != null ? r.vote_total : r.approve_count + r.reject_count;
+  const vTotal = (r.verified_approve ?? 0) + (r.verified_reject ?? 0);
+  const yesPct = total ? Math.round((r.approve_count / total) * 100) : 0;
+  const showResults = !(r.preview && left) && (!!r.my_vote || mine || !left || viewer.isAdmin);
+  const full = !!reasons;
+  return (
+    <>
+      {showResults && total > 0 ? (
+        <View style={s.results}>
+          <View style={s.bar}>
+            {r.approve_count > 0 ? <View style={{ flex: r.approve_count, backgroundColor: M.yes, borderRadius: R.full }} /> : null}
+            {r.reject_count > 0 ? <View style={{ flex: r.reject_count, backgroundColor: M.no, borderRadius: R.full }} /> : null}
+          </View>
+          <View style={s.row}>
+            <Text style={s.resultT}>{t('card.result', { p: yesPct })}</Text>
+            <Text style={s.meta}>
+              {t('card.votes', { n: total })}
+              {demo ? ` · ${t('card.demo')}` : ''}
+            </Text>
+          </View>
+          {full && reasons?.length ? <ReasonTally reasons={reasons} votes={real.approve_count + real.reject_count} /> : null}
+          {SHOW_VERIFIED_VOTES && vTotal > 0 && vTotal < total ? (
+            <IconText icon={BadgeCheck} size={13} color={M.onSurfaceVariant} style={s.verifiedT} box={{ marginTop: 6 }}>
+              {t('card.verified', { p: Math.round((100 * (r.verified_approve ?? 0)) / vTotal), n: vTotal })}
+            </IconText>
+          ) : null}
+        </View>
+      ) : (
+        <Text style={[s.meta, s.results]}>
+          {total === 0 ? t('card.firstVote') : r.my_vote ? t('card.votes', { n: total }) : `${t('card.votes', { n: total })} · ${t('card.hidden')}`}
+        </Text>
+      )}
+
+      {r.outcome ? (
+        <IconText
+          icon={r.outcome === 'skipped' ? PartyPopper : ShoppingBag}
+          color={r.outcome === 'skipped' ? M.onYesContainer : M.onSurfaceVariant}
+          size={16}
+          box={[s.badge, r.outcome === 'skipped' ? { backgroundColor: M.yesContainer } : null]}
+          style={s.badgeT}
+        >
+          {r.outcome === 'skipped' ? t('card.skipped', { amt: inr(r.price_inr) }) : t('card.bought')}
+        </IconText>
+      ) : null}
+
+    </>
   );
 }
 

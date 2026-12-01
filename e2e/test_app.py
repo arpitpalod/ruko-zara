@@ -1,30 +1,31 @@
 import json
 import re
 
-from conftest import BASE, deck_vote, home_ready, open_app, skip_decide
+from conftest import BASE, deck_vote, home_ready, open_app, open_profile, open_top_arzi, skip_decide
 
 
 def test_language_picker_english(page):
     open_app(page, "English")
-    page.get_by_text("Results", exact=True).wait_for()
+    page.get_by_text("Profile", exact=True).wait_for()
 
 
 def test_language_picker_hindi(page):
     open_app(page, "हिन्दी")
-    page.get_by_text("फ़ैसले", exact=True).wait_for()
+    page.get_by_text("चौपाल", exact=True).wait_for()
+    page.get_by_text("प्रोफ़ाइल", exact=True).wait_for()
 
 
 def test_language_picker_hinglish(page):
     open_app(page, "Hinglish")
-    page.get_by_text("Faisle", exact=True).wait_for()
+    page.get_by_text("Chaupal", exact=True).wait_for()
 
 
 def test_language_button_switches_on_the_go(page):
     open_app(page, "English")
-    page.get_by_text("Results", exact=True).wait_for()
+    page.get_by_text("Feed", exact=True).wait_for()
     page.get_by_label("Change language / भाषा बदलें").first.click()
     page.get_by_text("Hinglish", exact=True).click()
-    page.get_by_text("Faisle", exact=True).wait_for()
+    page.get_by_text("Chaupal", exact=True).wait_for()
 
 
 def test_vote_reveals_results(page):
@@ -41,8 +42,9 @@ def test_vote_reveals_results(page):
 
 
 def test_results_tab(page):
+    """Results moved from home to Profile (1 Dec)."""
     open_app(page, "English")
-    page.get_by_text("Results", exact=True).click()
+    open_profile(page, "Results")
     page.get_by_text(re.compile(r"No results yet|Crowd says|% say buy it")).first.wait_for()
 
 
@@ -75,7 +77,7 @@ def test_wrong_code_shows_error(page):
 def test_whatsapp_share_sends_full_message(page):
     open_app(page, "Hinglish")
     skip_decide(page)
-    page.get_by_test_id("deck-card").click()  # open an arzi
+    open_top_arzi(page)
     page.get_by_text("WhatsApp pe share karo").click()
     shared = page.evaluate("window.__shared")
     assert len(shared) == 1 and "url" not in shared[0], shared
@@ -99,7 +101,7 @@ def test_shared_link_lets_you_explore_more(page):
     page.get_by_text("Share on WhatsApp").wait_for()
     assert page.get_by_test_id("all-requests").count() > 0, "no way back to the feed on a shared link"
     page.get_by_text("Vote on more requests →").click()
-    page.get_by_text("Results", exact=True).wait_for()   # exactly one home, visible
+    home_ready(page)
     assert page.get_by_text("Share on WhatsApp").count() == 0 or not page.get_by_text("Share on WhatsApp").is_visible()
 
 
@@ -111,7 +113,7 @@ def test_shared_link_header_back_goes_to_feed(page):
     page.get_by_text("Share on WhatsApp").wait_for()
     page.get_by_test_id("all-requests").click()
     skip_decide(page)
-    page.get_by_test_id("deck-card").click()  # a tap on the card opens it inside the app: no intro strip
+    open_top_arzi(page)  # opened inside the app: no intro strip
     page.get_by_text("Share on WhatsApp").wait_for()
     assert page.get_by_test_id("what-is").count() == 0
 
@@ -125,7 +127,7 @@ def test_shared_link_skips_language_screen(page):
     page.get_by_test_id("all-requests").click()
     page.get_by_text("आप क्या-क्या ख़रीदते हैं?", exact=True).wait_for()
     page.get_by_test_id("intro-go").click()
-    page.get_by_text("फ़ैसले", exact=True).wait_for()
+    page.get_by_text("चौपाल", exact=True).wait_for()
 
 
 def test_first_visit_picks_order_the_feed(page):
@@ -159,7 +161,7 @@ def test_names_never_change_with_language(page):
     assert names, "expected the usual random names"
     page.get_by_label("Change language / भाषा बदलें").first.click()
     page.get_by_text("हिन्दी", exact=True).last.click()
-    page.get_by_text("फ़ैसले", exact=True).wait_for()
+    page.get_by_text("चौपाल", exact=True).wait_for()
     assert names[0] in page.inner_text("body")
 
 
@@ -179,7 +181,7 @@ def test_no_emojis_in_the_interface(page):
     emoji = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2705\u274C]")
     open_app(page, "English")
     home_ready(page)
-    for tab in ["Feed", "New request", "My requests"]:
+    for tab in ["Feed", "New request", "Profile"]:
         page.get_by_text(tab, exact=True).first.click()
         page.wait_for_timeout(400)
         body = page.inner_text("body")
@@ -191,6 +193,7 @@ def test_no_emojis_in_the_interface(page):
 def test_verified_voters_not_shown_yet(page):
     """Verified votes are counted but not shown until Arpit says so (18 Nov)."""
     open_app(page, "English")
+    open_profile(page, "Results")
     page.get_by_text(re.compile(r"% say buy it$")).first.wait_for()
     assert "Verified voters" not in page.inner_text("body")
 
@@ -223,7 +226,7 @@ def test_reasons_tally_after_voting(page):
     page.goto(BASE + "/request/r1")
     page.get_by_text("Share on WhatsApp").wait_for()
     assert page.get_by_text("Why people voted").count() == 0, "reasons shown before voting"
-    page.get_by_text("Skip it", exact=True).last.click()  # the first one is in the intro card's sentence
+    page.get_by_test_id("vote-no").click()
     page.get_by_text("Wait for a sale", exact=True).click()
     tally = page.get_by_test_id("reason-tally")
     tally.wait_for()
@@ -247,7 +250,7 @@ def test_reasons_in_hinglish(page):
 
 def test_my_requests_has_post_button(page):
     open_app(page, "English")
-    page.get_by_text("My requests", exact=True).click()
+    page.get_by_text("Profile", exact=True).first.click()
     page.get_by_text(re.compile("^Verify email")).wait_for()   # My requests is open
     page.get_by_test_id("mine-post").click()
     page.get_by_text("What do you want to buy?").wait_for()
@@ -258,7 +261,7 @@ def test_hidden_posts_reach_nobody_but_admins(page):
     home_ready(page)
     body = page.inner_text("body")
     assert "Something reported three times" not in body and "Spam from a banned account" not in body
-    page.get_by_text("My requests", exact=True).click()
+    page.get_by_text("Profile", exact=True).first.click()
     page.get_by_text(re.compile("^Verify email")).wait_for()   # My requests is open
     assert page.get_by_text(re.compile("Hidden and banned posts")).count() == 0, "admin link shown to a non-admin"
 
@@ -271,9 +274,9 @@ def test_admin_hidden_posts_out_of_feed(page):
     home_ready(page)
     body = page.inner_text("body")
     assert "Something reported three times" not in body and "Spam from a banned account" not in body, "hidden arzi in the admin feed"
+    open_profile(page, "Results")
     page.get_by_text(re.compile(r"% say buy it$")).first.wait_for()
     assert "Spam from a banned account" not in page.inner_text("body")
-    page.get_by_text("My requests", exact=True).click()
     page.get_by_text("Hidden and banned posts (2)").click()
     page.get_by_text("Something reported three times").wait_for()
     page.get_by_text("Spam from a banned account").wait_for()
@@ -342,7 +345,7 @@ def test_still_deciding_asks_only_once(page):
     page.reload()
     home_ready(page)
     assert page.get_by_test_id("decide-card").count() == 0
-    page.get_by_text("My requests", exact=True).click()
+    page.get_by_text("Profile", exact=True).first.click()
     page.get_by_text("What did you finally do?").first.wait_for()   # still answerable there
 
 
@@ -482,12 +485,12 @@ def test_no_story_button_on_others_arzi(page):
 def test_google_signin_from_login(page):
     open_app(page, "English")
     home_ready(page)
-    page.get_by_text("My requests", exact=True).first.click()
+    page.get_by_text("Profile", exact=True).first.click()
     page.get_by_text("Verify email: post, comment, vote without limits", exact=True).click()
     page.get_by_test_id("google-signin").wait_for()
     assert page.get_by_text("or get a code by email", exact=True).count() == 1
     page.get_by_test_id("google-signin").click()
-    page.get_by_test_id("google-signin").wait_for(state="detached")  # back on My requests, signed in
+    page.get_by_test_id("google-signin").wait_for(state="detached")  # back on Profile, signed in
     assert page.get_by_text("Verify email: post, comment, vote without limits", exact=True).count() == 0
 
 
@@ -568,7 +571,7 @@ def test_shop_photo_on_feed_and_arzi_page(page):
             break
         deck_vote(page, "no")
     assert card.get_by_role("img", name="Photo of iPhone 17 Pro (256GB) from the shop").count() == 1
-    card.get_by_text("iPhone 17 Pro (256GB)").click()
+    open_top_arzi(page)
     page.wait_for_url(re.compile(r"/request/r1"))
     big = page.get_by_test_id("photo").last
     big.wait_for()
@@ -584,7 +587,7 @@ def _verify_email(page):
 
 def test_log_out_and_back_in(page):
     open_app(page, "English")
-    page.get_by_text("My requests", exact=True).click()
+    page.get_by_text("Profile", exact=True).first.click()
     page.get_by_text(re.compile("^Verify email")).wait_for()
     assert page.get_by_test_id("logout").count() == 0, "guests can't log out: they'd lose everything"
     page.get_by_text(re.compile("^Verify email")).click()
@@ -596,16 +599,17 @@ def test_log_out_and_back_in(page):
     page.get_by_text("New request", exact=True).first.click()
     page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Surprise gift, don't tell")
     page.wait_for_timeout(600)  # the draft is saved on the phone
-    page.get_by_text("My requests", exact=True).click()
+    page.get_by_text("Profile", exact=True).first.click()
     page.get_by_test_id("logout").click()
 
     home_ready(page)  # back home, as a new visitor
     page.wait_for_timeout(500)
     assert "₹16,995" not in page.get_by_test_id("savings-header").first.inner_text(), "the last person's savings are still on top"
-    page.get_by_text("My requests", exact=True).click()
+    page.get_by_text("Profile", exact=True).first.click()
     page.get_by_text(re.compile("^Verify email")).wait_for()
     assert page.get_by_text("Verified: tester@example.com").count() == 0
-    assert page.get_by_test_id("mine-page").get_by_text("Sneakers (limited drop)").count() == 0  # home lists it as a public result
+    page.get_by_test_id("mine-page").get_by_text("My requests", exact=True).click()
+    assert page.get_by_test_id("mine-page").get_by_text("Sneakers (limited drop)").count() == 0
     page.get_by_text("New request", exact=True).first.click()
     assert page.get_by_placeholder("e.g. Noise-cancelling headphones").input_value() == ""
     page.reload()  # nor kept on the phone
@@ -615,7 +619,7 @@ def test_log_out_and_back_in(page):
     assert page.get_by_placeholder("e.g. Noise-cancelling headphones").input_value() == ""
 
     # The same email brings everything back.
-    page.get_by_text("My requests", exact=True).click()
+    page.get_by_text("Profile", exact=True).first.click()
     page.get_by_text(re.compile("^Verify email")).click()
     _verify_email(page)
     page.get_by_text("Verified: tester@example.com").wait_for()
@@ -671,7 +675,8 @@ def test_home_is_the_deck(page):
     open_app(page, "English")
     skip_decide(page)
     card = page.get_by_test_id("deck-card")
-    item = card.locator("div[dir=auto]").filter(has_text=re.compile(r"\w{4,}")).nth(1).inner_text()
+    item = "Goa trip with college friends"  # the demo's top card
+    assert item in card.inner_text()
     # Swipe right: the card waits with a "Why buy it?" sheet; the item is still on it. A drag is not a tap.
     _drag(page, card, 320)
     page.get_by_test_id("deck-why").get_by_text("Why buy it?").wait_for()
@@ -707,9 +712,10 @@ def test_home_is_the_deck(page):
     ev = page.evaluate("window.__rzEvents || []")
     assert [e["p"]["side"] for e in ev if e["n"] == "vote_cast"] == ["yes", "no", "no"]
     assert any(e["n"] == "vote_open" and e["p"].get("via") == "deck" for e in ev)
-    # Back home: the three votes are listed under the deck; "Not now" skips Your turn; the end says so.
-    page.get_by_text("Feed", exact=True).first.click()
+    # The three votes are listed on Profile; back home, "Not now" skips Your turn; the end says so.
+    open_profile(page, "Results")
     page.get_by_text("You voted (3) · still open").wait_for()
+    page.get_by_text("Feed", exact=True).first.click()
     for _ in range(10):
         if page.get_by_test_id("deck-done").count():
             break
@@ -720,3 +726,37 @@ def test_home_is_the_deck(page):
             deck_vote(page, "yes")
     page.get_by_test_id("deck-done").wait_for()
     page.get_by_test_id("deck-post").wait_for()
+    page.get_by_test_id("deck-results").click()                    # how the others ended
+    page.get_by_text(re.compile(r"% say buy it$")).first.wait_for()
+
+
+def test_finger_scrolls_the_card_and_swipes_it(browser, server):
+    """On a phone: up-down scrolls inside the card, sideways is the vote (iPhone Chrome size, 1 Dec)."""
+    ctx = browser.new_context(viewport={"width": 393, "height": 662}, has_touch=True, is_mobile=True)
+    page = ctx.new_page()
+    page.goto(BASE + "/")
+    page.get_by_text("English", exact=True).click()
+    page.get_by_test_id("intro-go").click()
+    skip_decide(page)
+    cdp = ctx.new_cdp_session(page)
+
+    def finger(x, y, dx, dy):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        for i in range(1, 16):
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + dx * i / 15, "y": y + dy * i / 15}]})
+            page.wait_for_timeout(16)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+    card = page.get_by_test_id("deck-card")
+    b = card.bounding_box()
+    # The whole card and both buttons fit above the tab bar.
+    assert page.get_by_test_id("deck-yes").bounding_box()["y"] + 64 < 662 - 72, page.get_by_test_id("deck-yes").bounding_box()
+    finger(b["x"] + 150, b["y"] + 300, 4, -200)
+    page.wait_for_timeout(400)
+    scrolled = page.evaluate("() => Math.max(...[...document.querySelectorAll('[data-testid=deck-card] *')].map(e => e.scrollTop))")
+    assert scrolled > 50, scrolled
+    assert page.get_by_test_id("deck-why").count() == 0, "a scroll counted as a vote"
+    finger(b["x"] + 120, b["y"] + 200, 260, 20)
+    page.get_by_test_id("deck-why").get_by_text("Why buy it?").wait_for()
+    assert "/request/" not in page.url
+    ctx.close()

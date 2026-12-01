@@ -1,3 +1,4 @@
+import re
 """Browser tests for the web app in demo mode (no live database).
 
 Builds are served from DIST (default: ./dist-demo) with a tiny local server that sends unknown paths
@@ -70,8 +71,8 @@ def open_app(page, language="English"):
 
 
 def home_ready(page):
-    """Home has loaded: the deck, and the results list under it."""
-    page.get_by_test_id("results").wait_for()
+    """Home has loaded: the deck shows its first card."""
+    page.locator("[data-testid=decide-card],[data-testid=deck-card],[data-testid=deck-turn],[data-testid=deck-done]").first.wait_for()
 
 
 def skip_decide(page):
@@ -89,3 +90,20 @@ def deck_vote(page, side="yes", reason=None):
     page.get_by_test_id(f"reason-{reason or ('need_it' if side == 'yes' else 'wait_sale')}").click()
     page.get_by_test_id("deck-why").wait_for(state="detached")
     page.wait_for_timeout(350)
+
+
+def open_profile(page, which=None):
+    """The Profile tab (was My requests), optionally on its Results or My requests list."""
+    page.get_by_text("Profile", exact=True).first.click()
+    page.get_by_test_id("mine-page").wait_for()
+    if which:
+        page.get_by_test_id("mine-page").get_by_text(which, exact=True).first.click()
+
+
+def open_top_arzi(page):
+    """Scroll the top card to its end and tap 'Read all and add yours' / 'Add the first opinion'."""
+    page.get_by_test_id("deck-card").hover()
+    page.mouse.wheel(0, 2500)
+    page.wait_for_timeout(300)
+    page.get_by_test_id("deck-open").click()
+    page.wait_for_url(re.compile(r"/request/"))

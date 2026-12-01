@@ -3,7 +3,9 @@ import { Button, Card, CheckRow, Field } from '../../components/ui';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { RequestCard } from '../../components/RequestCard';
+import { ArziView } from '../../components/ArziView';
+import { VotePanel } from '../../components/VoteControls';
+import { cardStyle } from '../../components/SwipeCard';
 import { NextCard } from '../../components/FeedNudges';
 import { AskCard } from '../../components/AskCard';
 import { ShareCardModal } from '../../components/ShareCardModal';
@@ -203,12 +205,22 @@ export default function RequestDetail() {
       >
         {arrivedOn(r.id) ? <WhatIsCard /> : null}
         <View
+          style={{ gap: 12 }}
           onLayout={(e) => {
             cardBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
             showNext();
           }}
         >
-          <RequestCard r={r} meId={user.id} onVote={onVote} full authorBanned={banned.has(r.user_id)} reasons={reasons} />
+          <View style={s.card}>
+            {user.isAdmin && (banned.has(r.user_id) || r.hidden) ? (
+              <View style={s.flags}>
+                {banned.has(r.user_id) ? <IconText icon={Ban} size={14} color={M.onSurfaceVariant} style={s.flagT}>{t('admin.bannedBadge')}</IconText> : null}
+                {r.hidden ? <IconText icon={EyeOff} size={14} color={M.onSurfaceVariant} style={s.flagT}>{t('admin.hiddenBadge')}</IconText> : null}
+              </View>
+            ) : null}
+            <ArziView r={r} photoH={260} photoOpensShop showVotes={false} />
+          </View>
+          <VotePanel r={r} meId={user.id} onVote={onVote} reasons={reasons} />
         </View>
         {votedHere ? (
           <View
@@ -362,7 +374,10 @@ export default function RequestDetail() {
 const GREY = { bg: 'transparent', fg: M.onSurfaceVariant, border: M.outlineVariant };
 
 const s = StyleSheet.create({
-  wrap: { padding: 16, gap: 12, paddingBottom: 24 },
+  wrap: { padding: 16, gap: 12, paddingBottom: 24, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  card: { ...cardStyle },
+  flags: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 14 },
+  flagT: { ...T.labelMedium, color: M.onSurfaceVariant },
   empty: { ...T.body, textAlign: 'center', color: M.onSurfaceVariant, marginVertical: 24 },
   err: { ...T.body, color: M.no },
   cHidden: { ...T.labelMedium, color: M.onSurfaceVariant },
