@@ -202,6 +202,28 @@ export default function RequestDetail() {
     );
   // Just voted on someone else's arzi: ask what next, right under the result.
   const votedHere = !!r.my_vote && !own(r.user_id);
+  // A voter gets ✕ [WhatsApp] ✓ in one row (2 Dec); the asker and closed arzi keep WhatsApp on its own.
+  const voteRow = !own(r.user_id) && !!timeLeft(r.closes_at, t);
+  const shareBtn = (
+    <Button
+      label={t(voteRow ? 'share.row' : 'share.button')}
+      icon={MessageCircle}
+      size="lg"
+      block
+      colors={{ bg: M.whatsapp, fg: '#FFFFFF' }}
+      style={voteRow ? { paddingHorizontal: 12 } : undefined}
+      onPress={() =>
+        shareOnWhatsApp(
+          t(own(r.user_id) ? 'share.mine' : 'share.other', {
+            item: r.item,
+            price: inr(r.price_inr),
+            reason: r.reason.length > 110 ? r.reason.slice(0, 107).trimEnd() + '…' : r.reason,
+            link: requestUrl(r.id, 'wa', lang),
+          }),
+        )
+      }
+    />
+  );
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
@@ -228,7 +250,7 @@ export default function RequestDetail() {
             ) : null}
             <ArziView r={r} photoH={260} photoOpensShop showVotes={false} showAsker />
           </View>
-          <VotePanel r={r} meId={user.id} onVote={onVote} reasons={reasons} />
+          <VotePanel r={r} meId={user.id} onVote={onVote} reasons={reasons} share={voteRow ? shareBtn : undefined} />
         </View>
         {votedHere ? (
           <View
@@ -245,23 +267,7 @@ export default function RequestDetail() {
           <Button label={t('rc.button')} icon={Share2} size="lg" block variant="tonal" colors={{ bg: M.primaryContainer, fg: M.onPrimaryContainer }} onPress={() => setSharing(true)} testID="share-result" />
         ) : null}
         {sharing ? <ShareResult r={r} reasons={reasons} onClose={() => setSharing(false)} /> : null}
-        <Button
-          label={t('share.button')}
-          icon={MessageCircle}
-          size="lg"
-          block
-          colors={{ bg: M.whatsapp, fg: '#FFFFFF' }}
-          onPress={() =>
-            shareOnWhatsApp(
-              t(own(r.user_id) ? 'share.mine' : 'share.other', {
-                item: r.item,
-                price: inr(r.price_inr),
-                reason: r.reason.length > 110 ? r.reason.slice(0, 107).trimEnd() + '…' : r.reason,
-                link: requestUrl(r.id, 'wa', lang),
-              }),
-            )
-          }
-        />
+        {voteRow ? null : shareBtn}
         {own(r.user_id) && timeLeft(r.closes_at, t) ? (
           <Button label={t('ask.button')} icon={Camera} variant="outlined" size="lg" block onPress={() => setAsking(true)} testID="share-story" />
         ) : null}

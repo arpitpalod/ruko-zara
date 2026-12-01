@@ -223,6 +223,7 @@ const en = {
   'error.network': 'No internet? Check your connection.',
 
   'share.button': 'Share on WhatsApp',
+  'share.row': 'Share on WhatsApp',
   'ask.button': 'Share to Instagram Story',
   'ask.title': 'Ask your followers',
   'ask.label': 'Should I buy this?',
@@ -498,6 +499,7 @@ const hi: Dict = {
   'error.network': 'इंटरनेट नहीं है? कनेक्शन जाँचें।',
 
   'share.button': 'WhatsApp पर शेयर करें',
+  'share.row': 'WhatsApp पर शेयर करें',
   'ask.button': 'Instagram स्टोरी पर शेयर करें',
   'ask.title': 'अपने फ़ॉलोअर्स से पूछें',
   'ask.label': 'ख़रीदूँ या नहीं?',
@@ -770,6 +772,7 @@ const hinglish: Dict = {
   'error.network': 'Internet nahi hai? Connection check karo.',
 
   'share.button': 'WhatsApp pe share karo',
+  'share.row': 'WhatsApp pe bhejo',
   'ask.button': 'Instagram Story pe share karo',
   'ask.title': 'Apne followers se poocho',
   'ask.label': 'Le loon ya rehne doon?',

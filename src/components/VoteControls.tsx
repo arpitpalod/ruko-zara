@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { timeLeft, verdictText } from '../lib/format';
@@ -123,11 +124,14 @@ export function VotePanel({
   meId,
   onVote,
   reasons,
+  share,
 }: {
   r: FeedItem;
   meId: string;
   onVote: (id: string, v: Verdict, reason: VoteReason) => void;
   reasons: ReasonCount[];
+  /** The WhatsApp button: sits between ✕ and ✓ (2 Dec, Arpit: no separate box, WhatsApp higher up). */
+  share?: React.ReactNode;
 }) {
   const { t } = useT();
   const [picking, setPicking] = useState<Side | null>(null);
@@ -137,15 +141,25 @@ export function VotePanel({
     if (picking !== side) track('vote_open', { side: side === 'right' ? 'yes' : 'no' });
     setPicking((p) => (p === side ? null : side));
   };
-  return (
-    <View style={s.panel}>
-      {canVote ? (
-        <View style={s.pair}>
-          <RoundVote side="left" label chosen={r.my_vote === 'reject'} onPress={() => pick('left')} testID="vote-no" />
-          <RoundVote side="right" label chosen={r.my_vote === 'approve'} onPress={() => pick('right')} testID="vote-yes" />
+  // The asker, a closed arzi: the result and the time left, as before.
+  if (!canVote)
+    return (
+      <View style={s.panel}>
+        <View>
+          <VoteResults r={r} meId={meId} reasons={reasons} />
         </View>
-      ) : null}
-      {canVote && picking ? (
+        <Text style={s.when}>{left ?? verdictText(r, t)}</Text>
+      </View>
+    );
+  // A voter: ✕ [WhatsApp] ✓, nothing else until they vote (2 Dec, Arpit: no vote count, no time left).
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={s.trio} testID="vote-row">
+        <RoundVote side="left" size={60} label chosen={r.my_vote === 'reject'} onPress={() => pick('left')} testID="vote-no" />
+        <View style={s.mid}>{share}</View>
+        <RoundVote side="right" size={60} label chosen={r.my_vote === 'approve'} onPress={() => pick('right')} testID="vote-yes" />
+      </View>
+      {picking ? (
         <ReasonSheet
           side={picking}
           onPick={(code) => {
@@ -155,10 +169,7 @@ export function VotePanel({
           onUndo={() => setPicking(null)}
         />
       ) : null}
-      <View>
-        <VoteResults r={r} meId={meId} reasons={reasons} />
-      </View>
-      <Text style={s.when}>{left ?? verdictText(r, t)}</Text>
+      {r.my_vote ? <VoteResults r={r} meId={meId} reasons={reasons} /> : null}
     </View>
   );
 }
@@ -166,6 +177,8 @@ export function VotePanel({
 const s = StyleSheet.create({
   panel: { backgroundColor: M.surfaceContainerLowest, borderRadius: R.xl, padding: 18, gap: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: M.outlineVariant },
   pair: { flexDirection: 'row', justifyContent: 'space-evenly', paddingTop: 4 },
+  trio: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingTop: 4 },
+  mid: { flex: 1, minWidth: 0, minHeight: 60, justifyContent: 'center' },
   when: { ...T.bodySmall, color: M.onSurfaceVariant },
   wrap: { alignItems: 'center', gap: 6 },
   round: { borderRadius: R.full, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 3px 8px rgba(35,26,22,0.25)' },

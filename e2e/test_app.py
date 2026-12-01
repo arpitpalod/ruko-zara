@@ -78,7 +78,7 @@ def test_whatsapp_share_sends_full_message(page):
     open_app(page, "Hinglish")
     skip_decide(page)
     open_top_arzi(page)
-    page.get_by_text("WhatsApp pe share karo").click()
+    page.get_by_text("WhatsApp pe bhejo").click()
     shared = page.evaluate("window.__shared")
     assert len(shared) == 1 and "url" not in shared[0], shared
     text = shared[0]["text"]
@@ -878,3 +878,68 @@ def test_tap_on_a_card_opens_the_arzi(page):
     page.get_by_test_id("deck-card").get_by_text("Goa trip with college friends").click()
     page.wait_for_url(re.compile(r"/request/"))
     page.get_by_text("Share on WhatsApp").wait_for()
+
+
+def test_arzi_page_votes_sit_around_whatsapp(page):
+    """2 Dec: no separate box for the votes. ✕ [Share on WhatsApp] ✓ in one row, and before you vote no
+    vote count or time left."""
+    open_app(page, "English")
+    skip_decide(page)
+    page.get_by_test_id("deck-card").get_by_text("Goa trip with college friends").click()
+    page.wait_for_url(re.compile(r"/request/"))
+    row = page.get_by_test_id("vote-row")
+    row.wait_for()
+    no, wa, yes = (page.get_by_test_id("vote-no").bounding_box(), row.get_by_text("Share on WhatsApp").bounding_box(),
+                   page.get_by_test_id("vote-yes").bounding_box())
+    assert no["x"] + no["width"] <= wa["x"] and wa["x"] + wa["width"] <= yes["x"], (no, wa, yes)
+    assert abs((no["y"] + no["height"] / 2) - (wa["y"] + wa["height"] / 2)) < 12, "WhatsApp not level with the buttons"
+    assert page.get_by_text("Share on WhatsApp").count() == 1
+    body = page.locator("body").inner_text()
+    assert "Vote to see" not in body and not re.search(r"\b\d+h left\b", body), "vote count or time left shown"
+    assert re.search(r"\b\d+ votes\b", body) is None, "vote count shown before voting"
+
+
+# A stand-in for the iPhone keyboard: the page keeps its height, only the visible part shrinks.
+FAKE_KEYBOARD = """
+(() => {
+  const v = new EventTarget();
+  Object.assign(v, { width: innerWidth, height: innerHeight, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 });
+  Object.defineProperty(window, 'visualViewport', { value: v, configurable: true });
+  window.__kb = (h) => { v.height = h; v.dispatchEvent(new Event('resize')); };
+})();
+"""
+
+
+def test_keyboard_keeps_the_arzi_page_scrollable(page):
+    """1-2 Dec: with the keyboard up (opinions button), the arzi page must still scroll, and the opinion box
+    sits right above the keyboard."""
+    page.add_init_script(FAKE_KEYBOARD)
+    open_app(page, "English")
+    skip_decide(page)
+    page.get_by_test_id("deck-opinions").click()
+    page.wait_for_url(re.compile(r"/request/"))
+    page.get_by_test_id("comment-input").wait_for()
+    page.wait_for_timeout(300)
+    full = page.evaluate("innerHeight")
+    seen = full - 340
+    page.evaluate(f"window.__kb({seen})")
+    page.wait_for_timeout(100)
+    st = page.evaluate("(() => { const s = document.getElementById('root').style; return [s.position, s.height]; })()")
+    assert st == ["fixed", f"{seen}px"], st
+    box = page.get_by_test_id("comment-input").bounding_box()
+    assert box["y"] + box["height"] <= seen, "opinion box under the keyboard"
+    # The arzi still scrolls while typing.
+    first = page.get_by_test_id("vote-row").bounding_box()["y"]
+    page.mouse.move(200, 200)
+    page.mouse.wheel(0, 500)
+    page.wait_for_timeout(300)
+    assert page.get_by_test_id("vote-row").bounding_box()["y"] < first - 100, "page did not scroll"
+    assert page.evaluate("document.activeElement.getAttribute('data-testid')") == "comment-input"
+    # Typing done, keyboard gone: back to normal.
+    page.evaluate(f"document.activeElement.blur(); window.__kb({full})")
+    page.wait_for_timeout(100)
+    assert page.evaluate("document.getElementById('root').style.position") == ""
+    # Pinch-zoom (visible part shrinks, nobody typing) changes nothing.
+    page.evaluate(f"window.__kb({seen})")
+    page.wait_for_timeout(100)
+    assert page.evaluate("document.getElementById('root').style.position") == ""
