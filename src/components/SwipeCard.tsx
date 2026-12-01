@@ -13,7 +13,8 @@ import { E, M, R, T } from '../lib/theme';
  * versions tried on dev he chose this one, "rail, hold to pick"). Once the card is a little way out, that
  * side's reasons appear down the edge it's moving to, none lit. Resting the finger at a reason's height for
  * a third of a second fills and locks it (Android buzzes) and the stamp shows it; passing over one picks
- * nothing, so nobody saves a reason they didn't mean. Letting go votes with the locked reason, or none.
+ * nothing, so nobody saves a reason they didn't mean. Letting go votes with the locked reason, or none;
+ * letting go while on a reason votes even if the card isn't a third of the way out yet.
  * Moving back towards the middle clears it. `dragX` mirrors the drag for the buttons and the card behind.
  * Built on React Native's own PanResponder + Animated, so it works the same on the website and Android.
  */
@@ -187,6 +188,10 @@ export function SwipeCard({
         },
         onPanResponderRelease: (_, g) => {
           movedAt.current = Date.now();
+          // Letting go with the finger on a reason votes, however far the card is (Arpit, 1 Dec); the reason
+          // counts only if it was locked.
+          const side = shown.current;
+          if (side && (picked.current?.side === side || hover.current?.side === side)) return decide(side, g.dy);
           // A flick counts only if it's still out that way (dragging back to the middle and letting go doesn't).
           if (g.dx > far || (g.vx > 0.8 && g.dx > far * 0.25)) decide('right', g.dy);
           else if (g.dx < -far || (g.vx < -0.8 && g.dx < -far * 0.25)) decide('left', g.dy);

@@ -813,3 +813,26 @@ def test_back_button_brings_the_last_arzi_back(page):
     page.get_by_text("You voted (2) · still open").wait_for()  # two arzi, not four votes
 
 
+
+
+def test_letting_go_on_a_reason_votes(page):
+    """With the finger on a reason, letting go votes even before the card is a third of the way out
+    (1 Dec); the reason counts only if it was locked."""
+    open_app(page, "English")
+    skip_decide(page)
+    for rest, want in ((True, "need_it"), (False, None)):
+        card = page.get_by_test_id("deck-card")
+        b = card.bounding_box()
+        x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+        ry = b["y"] + b["height"] * 0.42  # "You need it"
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + 50, y, steps=6)
+        page.mouse.move(x + 85, ry, steps=6)  # out only a quarter of the screen, at the reason's height
+        page.wait_for_timeout(500 if rest else 60)
+        page.mouse.up()
+        page.wait_for_timeout(500)
+        page.evaluate("async () => { await window.__rzFlush(); }")
+        cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+        assert cast and cast[-1] == {"side": "yes", "reason": want}, cast
+    assert len(cast) == 2
