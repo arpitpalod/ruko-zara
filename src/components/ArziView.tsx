@@ -135,7 +135,7 @@ export function ArziView({
           <Text style={s.tPrice}>{inr(r.price_inr)}</Text>
         </View>
         {photo ? (
-          <View style={[s.hero, { height: photoH, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: M.outlineVariant }]} testID="photo">
+          <View style={[s.hero, { height: photoH, borderBottomWidth: 0 }]} testID="photo">
             <Image source={{ uri: photo }} style={s.fill} resizeMode="contain" onError={broken} accessibilityLabel={t('card.photo', { item: r.item })} />
           </View>
         ) : null}
