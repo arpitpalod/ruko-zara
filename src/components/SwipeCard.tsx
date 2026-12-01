@@ -21,6 +21,16 @@ import { ChevronDown, ChevronUp } from './Icon';
  */
 export type SwipeSide = 'right' | 'left';
 export type ReasonMode = 'rail' | 'fan' | 'dial';
+/** Which way to show reasons, from the link it was opened with (?reasons=fan|dial; rail otherwise). Read
+ *  once when the app starts, since moving between screens drops the query from the address. */
+export const reasonModeFromLink: ReasonMode = (() => {
+  try {
+    const q = typeof window !== 'undefined' && window.location ? new URLSearchParams(window.location.search).get('reasons') : null;
+    return q === 'fan' || q === 'dial' ? q : 'rail';
+  } catch {
+    return 'rail';
+  }
+})();
 /** Inside a card: true right after a drag, so letting go of a short drag isn't taken as a tap. */
 const JustDragged = createContext<() => boolean>(() => false);
 export const useJustDragged = () => useContext(JustDragged);

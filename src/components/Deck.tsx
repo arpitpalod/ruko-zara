@@ -104,7 +104,6 @@ export function Deck({
   }, [version]);
 
   const slot = deck?.[at];
-  const left = deck ? deck.slice(at).filter((x) => x.kind === 'arzi').length : 0;
 
   // The latest two opinions on the card on top.
   const topId = !decide && slot?.kind === 'arzi' ? slot.r.id : null;
@@ -198,6 +197,11 @@ export function Deck({
     }
   };
   useEffect(() => {
+    if (!result) return;
+    const id = setTimeout(() => setResult(null), 2500);
+    return () => clearTimeout(id);
+  }, [result]);
+  useEffect(() => {
     if (!ask) return;
     const id = setTimeout(() => setAsk(null), 8000);
     return () => clearTimeout(id);
@@ -280,12 +284,6 @@ export function Deck({
   const showRound = !!slot && !decide && slot.kind === 'arzi' && !!stageH;
   return (
     <View style={s.wrap}>
-      <View style={s.noteRow}>
-        <Text style={[result ? s.result : s.hint, { flex: 1 }]} testID="deck-note" numberOfLines={1}>
-          {result ?? (slot?.kind === 'arzi' && !decide ? t('deck.hint') : ' ')}
-        </Text>
-        {left && !decide ? <Text style={s.count}>{t('deck.left', { n: left })}</Text> : null}
-      </View>
       {err ? <Text style={s.err}>{err}</Text> : null}
 
       <View style={{ flex: 1 }} onLayout={(e) => setStageH(Math.round(e.nativeEvent.layout.height))}>
@@ -303,6 +301,13 @@ export function Deck({
         <View style={s.abs} pointerEvents="box-none">
           {top}
         </View>
+        {result ? (
+          <View style={s.toast} pointerEvents="none">
+            <Text style={s.toastT} testID="deck-note" numberOfLines={1}>
+              {result}
+            </Text>
+          </View>
+        ) : null}
         {ask && stageH ? (
           <WhyStrip
             item={ask.r.item}
@@ -396,9 +401,7 @@ function Done({ height, bare }: { height: number; bare?: boolean }) {
 }
 
 const s = StyleSheet.create({
-  wrap: { flex: 1, gap: 8 },
-  hint: { ...T.bodySmall, color: M.onSurfaceVariant },
-  result: { ...T.labelLarge, color: M.onSurface },
+  wrap: { flex: 1, gap: 6 },
   err: { ...T.body, color: M.no, textAlign: 'center' },
   abs: { position: 'absolute', top: 0, left: 0, right: 0 },
   loading: { backgroundColor: M.surfaceContainerLow },
@@ -412,8 +415,8 @@ const s = StyleSheet.create({
   chip: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: M.surfaceContainerLowest },
   chipT: { ...T.labelLarge, fontWeight: '700' },
   flip: { ...T.labelLarge, textDecorationLine: 'underline', paddingHorizontal: 2 },
-  noteRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
-  count: { ...T.labelMedium, color: M.onSurfaceVariant },
+  toast: { position: 'absolute', top: 10, alignSelf: 'center', backgroundColor: M.inverseSurface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, zIndex: 5 },
+  toastT: { ...T.labelLarge, color: M.inverseOnSurface },
   pair: { flexDirection: 'row', gap: 12, marginTop: 8 },
   doneT: { ...T.headline, color: M.onSurface, textAlign: 'center' },
   doneSub: { ...T.body, color: M.onSurfaceVariant, textAlign: 'center', marginBottom: 8 },

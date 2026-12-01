@@ -198,8 +198,6 @@ def test_reason_comes_with_the_drag(page):
     """Dragging slowly shows that side's reasons on the edge; letting go votes with the lit one (1 Dec)."""
     open_app(page, "English")
     skip_decide(page)
-    for m in ("rail", "fan", "dial"):  # the dev switcher shows all three
-        page.get_by_test_id(f"mode-{m}").wait_for()
     drag_vote(page, "yes", 1, release=False)
     assert page.get_by_test_id("reason-picked").inner_text() == "Worth the price"
     for r in ("You need it", "Treat yourself"):
@@ -213,6 +211,20 @@ def test_reason_comes_with_the_drag(page):
     page.evaluate("async () => { await window.__rzFlush(); }")
     cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
     assert cast == [{"side": "yes", "reason": "worth_price"}, {"side": "no", "reason": "dont_need"}], cast
+
+
+def test_reason_style_comes_from_the_link(page):
+    """Dev links ?reasons=fan and ?reasons=dial show the other two ways (1 Dec); no switcher on screen."""
+    page.goto(BASE + "/?reasons=dial")
+    page.get_by_text("English", exact=True).click()
+    page.get_by_test_id("intro-go").click()
+    skip_decide(page)
+    assert page.get_by_test_id("reason-modes").count() == 0
+    assert page.get_by_text("7 to go").count() == 0 and page.get_by_text("Swipe right for Buy it, left for Skip it").count() == 0
+    drag_vote(page, "yes", 0, release=False)
+    assert page.get_by_test_id("reason-picked").inner_text() == "You need it"  # on the stamp
+    page.mouse.move(200, 330, steps=10)
+    page.mouse.up()
 
 
 def test_vote_without_reason_asks_after(page):

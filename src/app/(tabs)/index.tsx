@@ -3,10 +3,10 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Deck } from '../../components/Deck';
-import type { ReasonMode } from '../../components/SwipeCard';
+import { reasonModeFromLink } from '../../components/SwipeCard';
 import { SavingsHeader } from '../../components/SavingsHeader';
 import { UpdateBanner } from '../../components/UpdateBanner';
-import { api, isDemo } from '../../lib/api';
+import { api } from '../../lib/api';
 import { friendly } from '../../lib/errors';
 import { applyVote } from '../../lib/format';
 import { useT } from '../../lib/i18n';
@@ -31,11 +31,6 @@ export default function Home() {
   // Guests get 20 free votes; null once the email is verified.
   const [left, setLeft] = useState<number | null>(null);
   const slim = useRef(new Animated.Value(999)).current; // the savings bar, always in its slim form
-  // Dev site only (1 Dec): try the three ways of picking a reason while swiping (also ?reasons=fan|dial).
-  const [mode, setMode] = useState<ReasonMode>(() => {
-    const q = typeof window !== 'undefined' && window.location ? new URLSearchParams(window.location.search).get('reasons') : null;
-    return q === 'fan' || q === 'dial' ? q : 'rail';
-  });
   const { picked, asked, learn, finishIntro } = useInterests();
   const mine = useMine();
   const [nudge, setNudge] = useState<NudgeState | null>(null);
@@ -109,18 +104,8 @@ export default function Home() {
           </Pressable>
         ) : null}
         {err ? <Text style={s.err}>{err}</Text> : null}
-        {isDemo ? (
-          <View style={s.modes} testID="reason-modes">
-            <Text style={s.modesT}>Reasons:</Text>
-            {(['rail', 'fan', 'dial'] as const).map((m) => (
-              <Pressable key={m} onPress={() => setMode(m)} style={[s.mode, m === mode ? s.modeOn : null]} testID={`mode-${m}`}>
-                <Text style={[s.modeT, m === mode ? { color: M.onPrimary } : null]}>{{ rail: '1 Rail', fan: '2 Fan', dial: '3 Dial' }[m]}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
         <Deck
-          reasonMode={mode}
+          reasonMode={reasonModeFromLink}
           rows={open}
           version={version}
           picked={picked}
@@ -138,11 +123,6 @@ export default function Home() {
 const s = StyleSheet.create({
   page: { flex: 1, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' },
   err: { ...T.body, color: M.no },
-  modes: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  modesT: { ...T.labelMedium, color: M.onSurfaceVariant },
-  mode: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: R.full, borderWidth: 1, borderColor: M.outline },
-  modeOn: { backgroundColor: M.primary, borderColor: M.primary },
-  modeT: { ...T.labelMedium, color: M.onSurface },
   guest: { backgroundColor: M.primaryContainer, borderRadius: R.lg, paddingHorizontal: 16, paddingVertical: 12 },
   guestT: { ...T.labelLarge, color: M.onPrimaryContainer },
 });
