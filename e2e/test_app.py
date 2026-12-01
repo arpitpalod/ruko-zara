@@ -139,7 +139,7 @@ def test_first_visit_picks_order_the_feed(page):
     page.get_by_text("Show my feed", exact=True).click()
     skip_decide(page)
     top = page.get_by_test_id("deck-card").inner_text()
-    assert top.startswith("Food"), top
+    assert top.startswith(("Raat 1 baje Biryani order", "Coffee machine")), top[:60]  # a Food arzi
     page.reload()  # asked once only
     home_ready(page)
     assert page.get_by_text("What do you shop for?").count() == 0
@@ -754,6 +754,8 @@ def test_finger_scrolls_the_card_and_swipes_it(browser, server):
             page.wait_for_timeout(16)
         cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 
+    page.get_by_test_id("deck-no").click()  # Goa fits on screen; the iPhone card (picture) needs scrolling
+    page.wait_for_timeout(500)
     card = page.get_by_test_id("deck-card")
     b = card.bounding_box()
     # The whole card and both buttons fit above the tab bar.
@@ -762,11 +764,11 @@ def test_finger_scrolls_the_card_and_swipes_it(browser, server):
     page.wait_for_timeout(400)
     scrolled = page.evaluate("() => Math.max(...[...document.querySelectorAll('[data-testid=deck-card] *')].map(e => e.scrollTop))")
     assert scrolled > 50, scrolled
-    assert "Goa trip with college friends" in card.inner_text(), "a scroll counted as a vote"
+    assert "iPhone 17 Pro" in card.inner_text(), "a scroll counted as a vote"
     finger(b["x"] + 120, b["y"] + 200, 260, 20)
     page.wait_for_timeout(500)
     page.evaluate("async () => { await window.__rzFlush(); }")
-    assert [e["p"]["side"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"] == ["yes"]
+    assert [e["p"]["side"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"] == ["no", "yes"]
     assert "/request/" not in page.url
     ctx.close()
 
@@ -838,17 +840,17 @@ def test_letting_go_on_a_reason_votes(page):
     assert len(cast) == 2
 
 
-def test_card_layout_options_from_the_link(page):
-    """Dev links ?photo=over and ?photo=tight (1 Dec): Why and Cheaper show with the picture."""
-    for q in ("over", "tight"):
-        page.goto(BASE + f"/?photo={q}")
-        page.get_by_text("English", exact=True).click()
-        page.get_by_test_id("intro-go").click()
-        skip_decide(page)
-        deck_vote(page, "no")  # Goa (no picture) → the iPhone, with one
-        card = page.get_by_test_id("deck-card")
-        card.get_by_role("img", name="Photo of iPhone 17 Pro (256GB) from the shop").wait_for()
-        lines = card.get_by_test_id("arzi-lines").inner_text()
-        assert lines.startswith("Why: Mera iPhone 13") and "Cheaper: Battery change" in lines, lines
-        page.context.clear_cookies()
-        page.evaluate("localStorage.clear()")
+def test_deck_card_is_just_the_arzi(page):
+    """The deck card (1 Dec): item and price on top, the picture, then Why and Cheaper; no category, time
+    or vote count."""
+    open_app(page, "English")
+    skip_decide(page)
+    deck_vote(page, "no")  # Goa (no picture) → the iPhone, with one
+    card = page.get_by_test_id("deck-card")
+    card.get_by_role("img", name="Photo of iPhone 17 Pro (256GB) from the shop").wait_for()
+    text = card.inner_text()
+    assert text.startswith("iPhone 17 Pro (256GB)\n₹1,34,900"), text[:80]
+    lines = card.get_by_test_id("arzi-lines").inner_text()
+    assert lines.startswith("Why: Mera iPhone 13") and "Cheaper: Battery change" in lines, lines
+    for junk in ("Gadgets", "votes", "Vote to see", " · "):
+        assert junk not in text.split("Opinions")[0], junk
