@@ -36,13 +36,13 @@ function Nav() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: M.surface },
-        headerTintColor: M.onSurface,
+        headerStyle: { backgroundColor: M.topBar },
+        headerTintColor: M.onTopBar,
         headerTitleStyle: T.titleLarge,
         headerShadowVisible: false,
         contentStyle: { backgroundColor: M.surface },
         headerRight: () => <LanguageButton />,
-        headerTitle: () => <Logo size={20} />, // the logo on every page; `title` still names the browser tab
+        headerTitle: () => <Logo size={20} color={M.onTopBar} />, // the logo on every page; `title` still names the browser tab
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

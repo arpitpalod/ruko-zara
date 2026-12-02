@@ -19,7 +19,7 @@ export function LanguageButton() {
         accessibilityRole="button"
         accessibilityLabel="Change language / भाषा बदलें"
       >
-        <IconText icon={Globe} size={16} color={M.onSurfaceVariant} style={s.pillT}>{current.short}</IconText>
+        <IconText icon={Globe} size={16} color={M.onTopBarVariant} style={s.pillT}>{current.short}</IconText>
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -50,8 +50,8 @@ export function LanguageButton() {
 
 const s = StyleSheet.create({
   // Material assist chip
-  pill: { marginRight: 12, paddingHorizontal: 10, minHeight: 32, justifyContent: 'center', borderRadius: R.sm, borderWidth: 1, borderColor: M.outlineVariant },
-  pillT: { ...T.labelLarge, color: M.onSurfaceVariant },
+  pill: { marginRight: 12, paddingHorizontal: 10, minHeight: 32, justifyContent: 'center', borderRadius: R.sm, borderWidth: 1, borderColor: M.topBarOutline },
+  pillT: { ...T.labelLarge, color: M.onTopBarVariant },
   // Material dialog with a radio list
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.32)', justifyContent: 'center', padding: 32 },
   sheet: { backgroundColor: M.surfaceContainerHigh, borderRadius: R.xl, paddingVertical: 20, paddingHorizontal: 12, gap: 2, ...E[3] },

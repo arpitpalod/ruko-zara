@@ -221,7 +221,7 @@ const s = StyleSheet.create({
   tRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 12 },
   tItem: { ...T.titleLarge, color: M.onSurface, flex: 1 },
   tPrice: { ...T.titleLarge, fontWeight: '800', color: M.primary },
-  hero: { backgroundColor: '#FFFFFF', padding: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: M.outlineVariant },
+  hero: { backgroundColor: M.photoBg, padding: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: M.outlineVariant },
   cat: { borderRadius: R.full, alignItems: 'center', justifyContent: 'center' },
   head: { paddingHorizontal: 20, paddingTop: 16, gap: 2 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },

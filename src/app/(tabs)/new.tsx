@@ -2,9 +2,9 @@ import { IconText, Link2 } from '../../components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, CheckRow, Chip, Field as Input } from '../../components/ui';
-import { SavingsHeader, trackScroll } from '../../components/SavingsHeader';
+import { TopBar } from '../../components/TopBar';
 import { friendly } from '../../lib/errors';
 import { api, isDemo } from '../../lib/api';
 import { previewOn } from '../../lib/beta';
@@ -21,7 +21,6 @@ const PENDING = 'rz.postAfterLogin';
 
 /** Nayi Arzi — the purchase request form. Writing the "why" is half the cure. */
 export default function NewRequest() {
-  const scrollY = useRef(new Animated.Value(0)).current; // shrinks the savings header
   const user = useUser();
   const { t } = useT();
   const [item, setItem] = useState('');
@@ -177,8 +176,8 @@ export default function NewRequest() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <SavingsHeader scrollY={scrollY} />
-      <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled" onScroll={trackScroll(scrollY)} scrollEventThrottle={16}>
+      <TopBar />
+      <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
         <Text style={s.lead}>{t('new.lead')}</Text>
 
         <Field label={t('new.item')}>

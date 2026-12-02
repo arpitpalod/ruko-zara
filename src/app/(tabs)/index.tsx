@@ -1,9 +1,9 @@
 import { IconText, Vote } from '../../components/Icon';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Deck } from '../../components/Deck';
-import { SavingsHeader } from '../../components/SavingsHeader';
+import { TopBar } from '../../components/TopBar';
 import { UpdateBanner } from '../../components/UpdateBanner';
 import { api } from '../../lib/api';
 import { friendly } from '../../lib/errors';
@@ -29,7 +29,6 @@ export default function Home() {
   const [err, setErr] = useState<string | null>(null);
   // Guests get 20 free votes; null once the email is verified.
   const [left, setLeft] = useState<number | null>(null);
-  const slim = useRef(new Animated.Value(999)).current; // the savings bar, always in its slim form
   const { picked, asked, learn, finishIntro } = useInterests();
   const mine = useMine();
   const [nudge, setNudge] = useState<NudgeState | null>(null);
@@ -92,7 +91,7 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1 }}>
-      <SavingsHeader scrollY={slim} postButton />
+      <TopBar post />
       <View style={s.page}>
         <UpdateBanner />
         {left !== null && left <= 5 ? (

@@ -333,7 +333,8 @@ def test_savings_always_on_top(page):
 
 
 def test_post_button_on_top_of_feed(page):
-    """Feed: a 'Post a request' button in the savings header, still there after scrolling (19 Nov)."""
+    """Feed: a 'Post a request' button in the savings header, still there after scrolling (19 Nov). Since
+    2 Dec it sits in the one top row, so it says just "Post"."""
     open_app(page, "English")
     home_ready(page)
     page.mouse.move(195, 500)
@@ -341,7 +342,7 @@ def test_post_button_on_top_of_feed(page):
     page.wait_for_timeout(400)
     btn = page.get_by_test_id("post-button")
     assert btn.is_visible(), "post button scrolled away"
-    assert btn.inner_text().strip() == "Post to Save ₹", btn.inner_text()
+    assert btn.inner_text().strip() == "Post", btn.inner_text()
     btn.click()
     page.get_by_text("What do you want to buy?").wait_for()
     assert page.locator('[data-testid="post-button"] >> visible=true').count() <= 1, "post button also on New request"

@@ -21,8 +21,8 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: M.onSurface,
         tabBarInactiveTintColor: M.onSurfaceVariant,
-        headerStyle: { backgroundColor: M.surface },
-        headerTintColor: M.onSurface,
+        headerStyle: { backgroundColor: M.topBar },
+        headerTintColor: M.onTopBar,
         headerShadowVisible: false,
         headerTitleStyle: T.titleLarge,
         tabBarStyle: { backgroundColor: M.surfaceContainer, borderTopWidth: 0, height: 72 + insets.bottom, paddingTop: 8 },
@@ -31,9 +31,10 @@ export default function TabsLayout() {
         headerRight: () => <LanguageButton />,
       }}
     >
-      <Tabs.Screen name="index" options={{ title: t('tab.feed'), headerTitle: () => <Logo />, tabBarIcon: icon('home') }} />
-      <Tabs.Screen name="new" options={{ title: t('tab.new'), headerTitle: () => <Logo />, tabBarIcon: icon('new') }} />
-      <Tabs.Screen name="mine" options={{ title: t('tab.mine'), headerTitle: () => <Logo />, tabBarIcon: icon('mine') }} />
+      {/* Feed and New request draw their own one-row top bar (TopBar). */}
+      <Tabs.Screen name="index" options={{ title: t('tab.feed'), headerShown: false, tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="new" options={{ title: t('tab.new'), headerShown: false, tabBarIcon: icon('new') }} />
+      <Tabs.Screen name="mine" options={{ title: t('tab.mine'), headerTitle: () => <Logo color={M.onTopBar} />, tabBarIcon: icon('mine') }} />
     </Tabs>
   );
 }
