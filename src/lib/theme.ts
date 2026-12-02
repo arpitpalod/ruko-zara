@@ -47,49 +47,81 @@ export const M = {
 };
 
 /**
- * Three looks to choose from on the dev site (2 Dec), each a full set of colours:
- *   ?look=saffron  warm and clean, the current orange without the pink tint
- *   ?look=night    dark: the cards are the only bright thing, saffron accents
- *   ?look=peacock  cool sea-green page under a deep peacock bar, marigold for the money
+ * Looks to choose from on the dev site (2 Dec). Arpit picked the light Saffron over a dark and a teal
+ * one and asked for 7 more like it: light page, white cards, one colour that carries the app.
+ *   ?look=saffron  today's orange, cleaner page            ?look=sona     gold, Bumble-bright Post
+ *   ?look=gulabi   rani pink                               ?look=neel     indigo, orange savings
+ *   ?look=jamun    deep purple                             ?look=mono     black and white, orange money
+ *   ?look=aasmaan  saffron on a pale sky page              ?look=chai     rust on warm stone
  * Read once at start-up (web, dev site only) and kept for the tab; the live app keeps the colours above.
  */
 type Colours = Partial<Record<keyof typeof M, string>>;
+type Light = {
+  page: string;
+  tints: [string, string, string, string]; // grouped boxes, tab bar, pressed states: lightest to darkest
+  line: string;
+  primary: string;
+  pc: string; // primary container: Profile's savings card, chips
+  onPc: string;
+  accent?: string; // the savings amount on top
+  post?: string;
+  onPost?: string;
+  ink?: [string, string]; // text, softer text
+};
+const light = (o: Light): Colours => ({
+  surface: o.page,
+  surfaceContainerLowest: '#FFFFFF',
+  surfaceContainerLow: o.tints[0],
+  surfaceContainer: o.tints[1],
+  surfaceContainerHigh: o.tints[2],
+  surfaceContainerHighest: o.tints[3],
+  secondaryContainer: o.tints[1],
+  outlineVariant: o.line,
+  primary: o.primary,
+  primaryContainer: o.pc,
+  onPrimaryContainer: o.onPc,
+  ...(o.ink ? { onSurface: o.ink[0], onSurfaceVariant: o.ink[1], onSecondaryContainer: o.ink[0] } : null),
+  topBar: o.page,
+  onTopBar: o.ink?.[0] ?? M.onSurface,
+  onTopBarVariant: o.ink?.[1] ?? M.onSurfaceVariant,
+  topBarOutline: o.line,
+  topBarAccent: o.accent ?? o.primary,
+  post: o.post ?? o.primary,
+  onPost: o.onPost ?? '#FFFFFF',
+});
+const COOL: [string, string] = ['#1A1B22', '#454857'];
 const LOOKS: Record<string, { m: Colours; shadow: string }> = {
   saffron: {
     shadow: '35,26,22',
-    m: {
-      surface: '#FAF6F2', surfaceContainerLowest: '#FFFFFF', surfaceContainerLow: '#F5EEE8', surfaceContainer: '#F0E7E0',
-      surfaceContainerHigh: '#EBE1D9', surfaceContainerHighest: '#E5D9D0', secondaryContainer: '#EFE3D9',
-      primaryContainer: '#FFE2CF', outlineVariant: '#DED0C5',
-      topBar: '#FAF6F2', topBarOutline: '#DED0C5', topBarAccent: '#C74800',
-    },
+    m: light({ page: '#FAF6F2', tints: ['#F5EEE8', '#F0E7E0', '#EBE1D9', '#E5D9D0'], line: '#DED0C5', primary: '#C74800', pc: '#FFE2CF', onPc: '#5C1F00' }),
   },
-  night: {
+  sona: {
+    shadow: '45,32,0',
+    m: light({ page: '#FFFBF1', tints: ['#FBF3DF', '#F6EBCF', '#F1E3C2', '#EBDBB3'], line: '#E3D3AE', primary: '#955700', pc: '#FFE7A8', onPc: '#3D2800', post: '#F5B900', onPost: '#2B1D00' }),
+  },
+  gulabi: {
+    shadow: '60,10,35',
+    m: light({ page: '#FDF5F7', tints: ['#FAEAEF', '#F6E0E7', '#F1D6DF', '#ECCCD7'], line: '#E8CBD5', primary: '#B0176A', pc: '#FFD8E8', onPc: '#5C0033' }),
+  },
+  neel: {
+    shadow: '20,22,60',
+    m: light({ page: '#F4F5FA', tints: ['#ECEEF7', '#E4E7F3', '#DCE0EE', '#D4D9E9'], line: '#CCD1E4', primary: '#3B40B0', pc: '#DEE0FF', onPc: '#14186B', accent: '#C74800', ink: COOL }),
+  },
+  jamun: {
+    shadow: '40,15,60',
+    m: light({ page: '#F8F4FB', tints: ['#F1EAF7', '#EBE1F3', '#E4D8EE', '#DDCFE9'], line: '#D8CCE5', primary: '#6A2E9E', pc: '#EFDBFF', onPc: '#2E0052', ink: COOL }),
+  },
+  mono: {
     shadow: '0,0,0',
-    m: {
-      primary: '#FF9E5E', onPrimary: '#3A1500', primaryContainer: '#5B2A0E', onPrimaryContainer: '#FFDCC8',
-      secondaryContainer: '#3A3341', onSecondaryContainer: '#F1E4EC',
-      surface: '#15131B', surfaceContainerLowest: '#24212C', surfaceContainerLow: '#1B1922', surfaceContainer: '#1E1B26',
-      surfaceContainerHigh: '#2B2734', surfaceContainerHighest: '#35303F',
-      onSurface: '#F3EEF1', onSurfaceVariant: '#CBC2CD', outline: '#958C99', outlineVariant: '#433D4C',
-      inverseSurface: '#EDE6EA', inverseOnSurface: '#2A2530',
-      yes: '#5DBE78', onYes: '#00210B', yesContainer: '#1D4729', onYesContainer: '#B4EFC2',
-      no: '#FF7B72', onNo: '#410002', noContainer: '#5E1B17', onNoContainer: '#FFDAD5',
-      topBar: '#15131B', onTopBar: '#F3EEF1', onTopBarVariant: '#CBC2CD', topBarOutline: '#433D4C', topBarAccent: '#FF9E5E',
-      post: '#FF9E5E', onPost: '#3A1500', photoBg: '#24212C',
-    },
+    m: light({ page: '#F4F4F5', tints: ['#EFEFF1', '#E9E9EC', '#E3E3E7', '#DCDCE1'], line: '#D4D4D8', primary: '#18181B', pc: '#E4E4E7', onPc: '#18181B', accent: '#C74800', ink: ['#18181B', '#52525B'] }),
   },
-  peacock: {
-    shadow: '8,40,44',
-    m: {
-      primary: '#0A6973', onPrimary: '#FFFFFF', primaryContainer: '#C6EBEC', onPrimaryContainer: '#00363B',
-      secondaryContainer: '#D3E6E3', onSecondaryContainer: '#0F2826',
-      surface: '#EDF4F3', surfaceContainerLowest: '#FFFFFF', surfaceContainerLow: '#E5EFED', surfaceContainer: '#DCE9E7',
-      surfaceContainerHigh: '#D4E3E1', surfaceContainerHighest: '#CADCD9',
-      onSurface: '#13201F', onSurfaceVariant: '#3C4F4C', outline: '#6B7F7C', outlineVariant: '#BACDCA',
-      topBar: '#0B4A52', onTopBar: '#FFFFFF', onTopBarVariant: '#CDE6E7', topBarOutline: 'rgba(255,255,255,0.4)', topBarAccent: '#FFC857',
-      post: '#FFC857', onPost: '#3A2600',
-    },
+  aasmaan: {
+    shadow: '15,35,60',
+    m: light({ page: '#F0F6FB', tints: ['#E7F0F8', '#DEEAF5', '#D5E3F1', '#CCDDED'], line: '#C7D7E6', primary: '#C74800', pc: '#FFDBCE', onPc: '#5C1F00', ink: COOL }),
+  },
+  chai: {
+    shadow: '50,30,15',
+    m: light({ page: '#F3EEE8', tints: ['#EDE5DC', '#E7DDD2', '#E1D5C8', '#DACCBE'], line: '#D6C8BA', primary: '#9C3F0C', pc: '#F6DCC8', onPc: '#4A1C02' }),
   },
 };
 
