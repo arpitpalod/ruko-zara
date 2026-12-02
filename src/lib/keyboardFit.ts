@@ -13,8 +13,6 @@ import { Platform } from 'react-native';
  * set to the visible height and kept at the top, so there is nothing else to move and the drag reaches
  * the arzi. Keyboard down: back to normal. Android Chrome already shrinks the page; nothing changes there.
  */
-const DEV = process.env.EXPO_PUBLIC_APP_ENV === 'dev';
-
 const typingIn = () => {
   const el = document.activeElement as HTMLElement | null;
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
@@ -31,23 +29,6 @@ export function useKeyboardFit() {
     const tall = () => Math.max(window.innerHeight, html.clientHeight);
     let full = tall();
     let up = false;
-    // Dev site only: what the browser reports, to check on a real iPhone without guessing.
-    let moves = 0;
-    let target = '';
-    const note = DEV ? document.createElement('div') : null;
-    if (note) {
-      note.setAttribute('aria-hidden', 'true');
-      Object.assign(note.style, { position: 'fixed', left: '0', top: '0', zIndex: '99999', pointerEvents: 'none', font: '10px ui-monospace, monospace', color: '#fff', background: 'rgba(0,0,0,0.65)', padding: '1px 4px', display: 'none' });
-      body.appendChild(note);
-    }
-    const show = () => {
-      if (!note) return;
-      const typing = typingIn();
-      note.style.display = typing ? 'block' : 'none';
-      if (!typing) return;
-      const list = document.querySelector('[data-testid="arzi-scroll"]') as HTMLElement | null;
-      note.textContent = `${up ? 'FIT' : 'off'} full${full} ih${window.innerHeight} ch${html.clientHeight} vv${Math.round(vv.height)}@${Math.round(vv.offsetTop)} sy${Math.round(window.scrollY)} list${list ? Math.round(list.scrollTop) : '-'} mv${moves} ${target}`;
-    };
     const fit = () => {
       const typing = typingIn();
       if (!typing) full = tall();
@@ -55,7 +36,6 @@ export function useKeyboardFit() {
       const h = up ? `${Math.round(vv.height)}px` : '';
       html.style.height = body.style.height = root.style.height = h;
       if (up && (window.scrollY || vv.offsetTop)) window.scrollTo(0, 0);
-      show();
     };
     // The keyboard slides in after focus: check again once it has settled.
     let later: ReturnType<typeof setTimeout> | undefined;
@@ -64,19 +44,14 @@ export function useKeyboardFit() {
       clearTimeout(later);
       later = setTimeout(fit, 400);
     };
-    const moved = (e: TouchEvent) => {
-      moves += 1;
-      target = (e.target as HTMLElement | null)?.closest?.('[data-testid]')?.getAttribute('data-testid') ?? '';
-      show();
+    const onScroll = () => {
+      if (up) fit();
     };
-    const onScroll = () => (up ? fit() : show());
     vv.addEventListener('resize', fit);
     vv.addEventListener('scroll', onScroll);
     window.addEventListener('scroll', onScroll);
     document.addEventListener('focusin', soon);
     document.addEventListener('focusout', soon);
-    document.addEventListener('scroll', show, true);
-    if (note) document.addEventListener('touchmove', moved, { passive: true, capture: true });
     fit();
     return () => {
       clearTimeout(later);
@@ -85,10 +60,7 @@ export function useKeyboardFit() {
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('focusin', soon);
       document.removeEventListener('focusout', soon);
-      document.removeEventListener('scroll', show, true);
-      if (note) document.removeEventListener('touchmove', moved, { capture: true });
       html.style.height = body.style.height = root.style.height = '';
-      note?.remove();
     };
   }, []);
 }
