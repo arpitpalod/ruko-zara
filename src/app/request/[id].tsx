@@ -213,6 +213,7 @@ export default function RequestDetail() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
       <ScrollView
+        testID="arzi-scroll"
         contentContainerStyle={s.wrap}
         keyboardShouldPersistTaps="handled"
       >
