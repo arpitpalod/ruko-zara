@@ -133,8 +133,26 @@ export function ArziView({
             <Image source={{ uri: photo }} style={s.fill} resizeMode="contain" onError={broken} accessibilityLabel={t('card.photo', { item: r.item })} />
           </View>
         ) : null}
-        <View style={s.tHead}>{lines(false)}</View>
-        <View style={[s.blocks, { paddingTop: 4 }]}>{rest}</View>
+        {photo ? (
+          <>
+            <View style={s.tHead}>{lines(false)}</View>
+            <View style={[s.blocks, { paddingTop: 4 }]}>{rest}</View>
+          </>
+        ) : (
+          // No photo: the card has the room, so the whole Why and Cheaper in large type, like the arzi
+          // page (2 Dec, Arpit: short lines left half the card empty).
+          <View style={s.blocks} testID="arzi-full">
+            <Block label={t('arzi.why')}>
+              <Text style={s.why}>{r.reason}</Text>
+            </Block>
+            {r.alternative ? (
+              <Block label={t('arzi.cheaper')}>
+                <Text style={s.why}>{r.alternative}</Text>
+              </Block>
+            ) : null}
+            {rest}
+          </View>
+        )}
       </Pressable>
     );
   }

@@ -852,6 +852,21 @@ def test_letting_go_on_a_reason_votes(page):
     assert len(cast) == 2
 
 
+def test_card_without_photo_shows_everything(page):
+    """2 Dec, Arpit: a card without a photo has the room, so Why and Cheaper are shown in full, in large
+    type (the 2-line / 1-line cut is only for cards with a photo)."""
+    open_app(page, "English")
+    skip_decide(page)
+    card = page.get_by_test_id("deck-card")
+    card.get_by_text("Goa trip with college friends").wait_for()
+    full = card.get_by_test_id("arzi-full")
+    full.get_by_text("5 saal se plan ban raha hai, is baar sab ready hain. Savings se jayega, EMI nahi.", exact=True).wait_for()
+    full.get_by_text("Gokarna — sasta aur kam crowd", exact=True).wait_for()
+    assert card.get_by_test_id("arzi-lines").count() == 0
+    why = full.get_by_text("5 saal se plan", exact=False).first
+    assert page.evaluate("e => getComputedStyle(e).webkitLineClamp", why.element_handle()) in ("none", "", None)
+
+
 def test_deck_card_is_just_the_arzi(page):
     """The deck card (1 Dec): item and price on top, the picture, then Why and Cheaper; no category, time
     or vote count."""
