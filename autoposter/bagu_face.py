@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw
 from mascots import S, C, R, text, out_back, out_cubic, clamp
 
 BAG, BAND, INK, WH = C["OR"], (232, 90, 12), C["INK"], C["WH"]
+FEET = WH  # set dark when Bagu stands on a light page (bagu_reel.use_theme)
 CAVITY, TONGUE, TEAR, HEART = (78, 26, 8), (244, 128, 112), (120, 190, 255), (236, 52, 78)
 
 # Mouth = two strokes (L, R), each (start, bend, end) in units of r from the mouth centre.
@@ -133,7 +134,7 @@ def bagu(img, d, cx, cy, r, t, f, blink=0.0, sx=1.0, sy=1.0):
     ccy = top + bh
     for fx in (-.4, .4):
         d.line(R(cx + fx * bw, cy + r * 1.05, cx + fx * bw, cy + r * 1.05 + r * .28), fill=BAG, width=int(r * .1 * S))
-        d.ellipse(R(cx + fx * bw - r * .16, cy + r * 1.05 + r * .22, cx + fx * bw + r * .12, cy + r * 1.05 + r * .36), fill=WH)
+        d.ellipse(R(cx + fx * bw - r * .16, cy + r * 1.05 + r * .22, cx + fx * bw + r * .12, cy + r * 1.05 + r * .36), fill=FEET)
     d.arc(R(cx - r * .5, top - r * .5, cx + r * .5, top + r * .4), 180, 360, fill=BAG, width=int(r * .14 * S))
     d.rounded_rectangle(R(cx - bw, top, cx + bw, top + bh * 2), radius=r * .22 * S, fill=BAG)
     d.rounded_rectangle(R(cx - bw, top, cx + bw, top + r * .22), radius=r * .1 * S, fill=BAND)

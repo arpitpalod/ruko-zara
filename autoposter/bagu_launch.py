@@ -7,7 +7,8 @@ from PIL import Image, ImageDraw
 from mascots import W, H, FPS, S, C, R, text, pop, out_back, clamp, confetti
 from bagu_face import FACES, BASE, bagu
 from bagu_props import pose, TINT, DEFAULT_TINT
-from bagu_reel import face_track, shadow
+from bagu_reel import face_track, shadow, use_theme
+use_theme("dark")  # made on the dark page before 2 Dec; keep it that way if re-rendered
 
 # The plain logo: no eyes, no brows, two thick pause bars in the middle of the bag. "awake" = same bars, eyes open.
 _BARS = dict(L=[(-.22, -.78), (-.22, -.28), (-.22, .22)], R=[(.22, -.78), (.22, -.28), (.22, .22)], w=.27)

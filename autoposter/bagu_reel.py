@@ -7,7 +7,35 @@ The straight pause bars (the logo) appear only on the end card, then turn into a
 import json, math, os, subprocess, sys
 from PIL import Image, ImageDraw
 from mascots import W, H, FPS, S, C, R, text, pop, out_back, out_cubic, clamp, coins, confetti, paste_emoji, font
-from bagu_face import FACES, mix, bagu
+from bagu_face import FACES, mix, bagu, BASE
+import bagu_face
+
+# Page look. "chai" (from 2 Dec) matches the app: saffron on a warm stone page, white cards, Le le green and
+# Rehne de red (the app's own yes/no colours). "dark" is the look used until 1 Dec.
+THEMES = {
+    "chai": dict(BG=(243, 238, 232), TXT=(35, 26, 22), TXT2=(83, 67, 62), ACC=(199, 72, 0), CARD=(255, 255, 255),
+                 LINE=(214, 200, 186), INK=(35, 26, 22), SUB=(83, 67, 62), YES=(44, 106, 59), NO=(186, 26, 26),
+                 PLUS=(199, 72, 0), MINUS=(83, 67, 62), SHADOW=(222, 211, 199), BAG=(232, 89, 12), BAND=(199, 72, 0),
+                 FEET=(56, 46, 42)),
+    "dark": dict(BG=C["BG"], TXT=C["WH"], TXT2=C["GR"], ACC=C["OR"], CARD=C["CARD"], LINE=C["CARD"], INK=C["INK"],
+                 SUB=C["SUB"], YES=C["RED"], NO=C["GREEN"], PLUS=C["GOLD"], MINUS=C["RED"], SHADOW=(12, 10, 9),
+                 BAG=C["OR"], BAND=(232, 90, 12), FEET=C["WH"]),
+}
+P = {}
+
+
+def use_theme(name="chai"):
+    P.clear(); P.update(THEMES[name])
+    bagu_face.BAG, bagu_face.BAND, bagu_face.FEET = P["BAG"], P["BAND"], P["FEET"]
+
+
+use_theme("chai")
+
+# The plain logo (no eyes, two thick pause bars) and the same bars with eyes open: the end card starts here.
+_BARS = dict(L=[(-.22, -.78), (-.22, -.28), (-.22, .22)], R=[(.22, -.78), (.22, -.28), (.22, .22)], w=.27)
+FACES.setdefault("logo", {**BASE, **_BARS, "size": 0, "brow": 0})
+FACES.setdefault("awake", {**BASE, "L": [(-.2, -.38), (-.2, -.1), (-.2, .18)], "R": [(.2, -.38), (.2, -.1), (.2, .18)],
+                           "w": .2, "size": 1, "brow": 1, "pupil": .8})
 
 MORPH = .32
 
@@ -34,24 +62,30 @@ def coins_out(img, t, start, end, cx, slot_y, n=8):
 
 
 def shadow(d, cx, y, w):
-    d.ellipse(R(cx - w, y - w * .09, cx + w, y + w * .09), fill=(12, 10, 9))
+    d.ellipse(R(cx - w, y - w * .09, cx + w, y + w * .09), fill=P["SHADOW"])
 
 
 def end_card(img, d, t):
     a = out_back(t / .5)
-    f, pulse = face_track([(0, "ruko"), (1.1, "khush")], t)
+    f, pulse = face_track([(0, "logo"), (.8, "awake"), (1.4, "khush")], t)
     r = 110 * a
     if r > 2:
         shadow(d, 360, 400 + r * 1.42, r * .95)
         bagu(img, d, 360, 400, r, t, f, sx=1 + .06 * pulse, sy=1 - .06 * pulse)
-    text(d, "Ruko Zara", 360, 700, 96, C["OR"], scale=pop(t, .2))
-    text(d, "Khareedne se pehle", 360, 820, 54, C["WH"], 700, scale=pop(t, .4))
-    text(d, "janta se pooch lo.", 360, 892, 54, C["WH"], 700, scale=pop(t, .4))
-    text(d, "Free · link in bio", 360, 1030, 40, C["GR"], 600, scale=pop(t, .7))
+    text(d, "Ruko Zara", 360, 700, 96, P["ACC"], scale=pop(t, .2))
+    text(d, "Khareedne se pehle", 360, 820, 54, P["TXT"], 700, scale=pop(t, .4))
+    text(d, "janta se pooch lo.", 360, 892, 54, P["TXT"], 700, scale=pop(t, .4))
+    k = pop(t, .7)
+    if k > .05:  # "Le le ya Rehne de?" in the app's own button colours (no "Free": Arpit, 30 Nov)
+        parts = [("Le le", P["YES"]), ("  ya  ", P["TXT2"]), ("Rehne de?", P["NO"])]
+        f_ = font(900, 46 * min(k, 1.05))
+        x = 360 * S - sum(d.textlength(s_, font=f_) for s_, _ in parts) / 2
+        for s_, col in parts:
+            d.text((x, 1030 * S), s_, font=f_, fill=col, anchor="ls"); x += d.textlength(s_, font=f_)
 
 
 def scene(spec, t):
-    img = Image.new("RGB", (W * S, H * S), C["BG"]); d = ImageDraw.Draw(img)
+    img = Image.new("RGB", (W * S, H * S), P["BG"]); d = ImageDraw.Draw(img)
     if t >= 18.2:
         end_card(img, d, t - 18.2); return img
     y, n = spec["votes_yes"], spec["votes_no"]
@@ -88,17 +122,17 @@ def scene(spec, t):
     if mood == "spend": coins_out(img, t, 10.9, 13.6, cx, top + 20)
 
     if t < 3.2:
-        text(d, spec["intro"][0], 360, 250, 72, C["WH"], scale=pop(t, .4))
-        text(d, spec["intro"][1], 360, 330, 46, C["OR"] if spec.get("hook") else C["GR"], 800, scale=pop(t, 1.2))
+        text(d, spec["intro"][0], 360, 250, 72, P["TXT"], scale=pop(t, .4))
+        text(d, spec["intro"][1], 360, 330, 46, P["ACC"] if spec.get("hook") else P["TXT2"], 800, scale=pop(t, 1.2))
     elif t < 10.4:
         k = out_cubic((t - 3.2) / .5); y0 = -380 + 520 * k
-        d.rounded_rectangle(R(56, y0, 664, y0 + 400), radius=40 * S, fill=C["CARD"])
-        text(d, "AAJ KI ASLI REQUEST", 96, y0 + 66, 26, C["SUB"], 800, anchor="ls")
+        d.rounded_rectangle(R(56, y0, 664, y0 + 400), radius=40 * S, fill=P["CARD"], outline=P["LINE"], width=2 * S)
+        text(d, "AAJ KI ASLI ARZI", 96, y0 + 66, 26, P["SUB"], 800, anchor="ls")
         lines = spec["title"]
         for i, ln in enumerate(lines):
-            text(d, ln, 96, y0 + 132 + i * 64, 50, C["INK"], 900, anchor="ls", maxw=540)
+            text(d, ln, 96, y0 + 132 + i * 64, 50, P["INK"], 900, anchor="ls", maxw=540)
         py = y0 + 132 + len(lines) * 64 + 12
-        text(d, spec["price"], 96, py, 56, C["OR"], 900, anchor="ls", scale=pop(t, 3.55, .35) if t < 4 else 1)
+        text(d, spec["price"], 96, py, 56, P["ACC"], 900, anchor="ls", scale=pop(t, 3.55, .35) if t < 4 else 1)
         words, lines2, cur = spec["note"].split(), [], ""
         for w_ in words:  # wrap the note onto at most 2 lines instead of shrinking it
             tt = (cur + " " + w_).strip()
@@ -106,29 +140,29 @@ def scene(spec, t):
             else: cur = tt
         lines2.append(cur)
         for i, ln in enumerate(lines2[:2]):
-            text(d, ln, 96, py + 58 + i * 38, 30, C["SUB"], 700, anchor="ls", maxw=540)
+            text(d, ln, 96, py + 58 + i * 38, 30, P["SUB"], 700, anchor="ls", maxw=540)
         if t >= 8:
             dots = "." * (1 + int((t - 8) * 3) % 3)
-            text(d, "Janta ne kya kaha" + dots, 360, 1095, 54, C["WH"], scale=pop(t, 8))
+            text(d, "Janta ne kya kaha" + dots, 360, 1095, 54, P["TXT"], scale=pop(t, 8))
     else:
         k = pop(t, 10.4)
         d.rounded_rectangle(R(56, 140, 664, 140 + max(2, 330 * min(k, 1.05))), radius=min(40, max(1, 165 * min(k, 1))) * S,
-                            fill=C["CARD"])
+                            fill=P["CARD"], outline=P["LINE"], width=2 * S)
         if t >= 10.85:
-            text(d, "JANTA NE KAHA", 360, 210, 28, C["SUB"], 800)
+            text(d, "JANTA NE KAHA", 360, 210, 28, P["SUB"], 800)
             shown = round(pct * out_cubic((t - 10.85) / 1.0))
             if mood == "tie":
-                text(d, f"Tie! {y} vs {n}", 360, 320, 84, C["OR"], 900)
+                text(d, f"Tie! {y} vs {n}", 360, 320, 84, P["ACC"], 900)
             else:
-                lab, col = ("Rehne de", C["GREEN"]) if mood == "save" else ("Le le", C["RED"])
+                lab, col = ("Rehne de", P["NO"]) if mood == "save" else ("Le le", P["YES"])
                 text(d, f"{shown}% {lab}", 360, 320, 84, col, 900)
-            text(d, f"{total} votes · asli request", 360, 400, 32, C["SUB"], 700)
+            text(d, f"{total} votes · asli arzi", 360, 400, 32, P["SUB"], 700)
         if 11 <= t < 15 and mood != "tie":
-            sign, col = ("+", C["GOLD"]) if mood == "save" else ("-", C["RED"])
+            sign, col = ("+", P["PLUS"]) if mood == "save" else ("-", P["MINUS"])
             text(d, sign + spec["coins_label"], 360, 560, 56, col, 900, scale=pop(t, 11.2))
         if t >= 15:
-            text(d, spec["closing"][0], 360, 1085, 66, C["OR"], scale=pop(t, 15))
-            text(d, spec["closing"][1], 360, 1150, 42, C["WH"], 700, scale=pop(t, 15.5))
+            text(d, spec["closing"][0], 360, 1085, 66, P["ACC"], scale=pop(t, 15))
+            text(d, spec["closing"][1], 360, 1150, 42, P["TXT"], 700, scale=pop(t, 15.5))
     return img
 
 
