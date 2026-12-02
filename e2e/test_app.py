@@ -973,29 +973,33 @@ def test_arzi_page_scrolls_with_the_keyboard_up(browser, server):
 
 
 def test_arzi_page_reasons_come_on_their_side(page):
-    """2 Dec: Skip it's reasons down the left under ✕, Buy it's down the right under ✓, not centred. A
-    second tap on the button closes them."""
+    """2 Dec: tapping ✕ / ✓ turns the vote row itself into that side's reasons, next to the button you
+    tapped (no scrolling down to them): ✕ + Skip it's reasons, Buy it's reasons + ✓. A second tap on the
+    button puts the row back."""
     open_app(page, "English")
     skip_decide(page)
     page.get_by_test_id("deck-card").get_by_text("Goa trip with college friends").click()
     page.wait_for_url(re.compile(r"/request/"))
-    no, yes = page.get_by_test_id("vote-no"), page.get_by_test_id("vote-yes")
+    no, yes, row = page.get_by_test_id("vote-no"), page.get_by_test_id("vote-yes"), page.get_by_test_id("vote-row")
     no.click()
     page.wait_for_timeout(300)
-    nb = no.bounding_box()
+    nb, rb = no.bounding_box(), row.bounding_box()
+    assert row.get_by_text("Share on WhatsApp").count() == 0 and yes.count() == 0, "row not replaced"
     for code in ("dont_need", "wait_sale", "cheaper_option", "too_much"):
         b = page.get_by_test_id(f"reason-{code}").bounding_box()
-        assert abs(b["x"] - nb["x"]) < 4 and b["y"] > nb["y"] + nb["height"], (code, b, nb)
-        assert b["x"] + b["width"] < 390 * 0.75, (code, "too wide, reads as centred")
+        assert b["x"] >= nb["x"] + nb["width"], (code, "not beside ✕")
+        assert rb["y"] - 1 <= b["y"] and b["y"] + b["height"] <= rb["y"] + rb["height"] + 1, (code, "not in the row")
     no.click()
     page.wait_for_timeout(300)
     assert page.get_by_test_id("deck-why").count() == 0, "second tap didn't close the reasons"
+    assert row.get_by_text("Share on WhatsApp").count() == 1
     yes.click()
     page.wait_for_timeout(300)
-    yb = yes.bounding_box()
+    yb, rb = yes.bounding_box(), row.bounding_box()
     for code in ("need_it", "worth_price", "treat_yourself"):
         b = page.get_by_test_id(f"reason-{code}").bounding_box()
-        assert abs((b["x"] + b["width"]) - (yb["x"] + yb["width"])) < 4, (code, b, yb)
+        assert b["x"] + b["width"] <= yb["x"], (code, "not beside ✓")
+        assert rb["y"] - 1 <= b["y"] and b["y"] + b["height"] <= rb["y"] + rb["height"] + 1, (code, "not in the row")
     page.get_by_test_id("reason-worth_price").click()
     page.wait_for_url(re.compile(r"/$"))
 

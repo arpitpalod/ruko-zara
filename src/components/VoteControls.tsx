@@ -76,9 +76,9 @@ export function RoundVote({
 }
 
 /**
- * The arzi page's reasons, on the side you tapped (2 Dec, Arpit: right or left, not the centre), like the
- * deck's rail: Skip it's down the left under ✕, Buy it's down the right under ✓. A tap on one votes; a
- * second tap on ✕ / ✓ closes them.
+ * The arzi page's reasons, in the vote row itself (2 Dec, Arpit: no scrolling down to them). Tap ✕: the
+ * row becomes ✕ + Skip it's reasons beside it; tap ✓: Buy it's reasons + ✓. A tap on a reason votes; a
+ * second tap on ✕ / ✓ puts the row back.
  */
 function SideReasons({ side, onPick }: { side: Side; onPick: (code: VoteReason) => void }) {
   const { t } = useT();
@@ -92,8 +92,8 @@ function SideReasons({ side, onPick }: { side: Side; onPick: (code: VoteReason) 
     <Animated.View
       testID="deck-why"
       style={[
-        s.side,
-        { alignItems: yes ? 'flex-end' : 'flex-start', opacity: a, transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [yes ? 24 : -24, 0] }) }] },
+        s.grid,
+        { justifyContent: yes ? 'flex-end' : 'flex-start', opacity: a, transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [yes ? 24 : -24, 0] }) }] },
       ]}
     >
       {REASONS[yes ? 'approve' : 'reject'].map((code) => (
@@ -104,7 +104,11 @@ function SideReasons({ side, onPick }: { side: Side; onPick: (code: VoteReason) 
           testID={`reason-${code}`}
           style={({ pressed }) => [s.pill, { borderColor: color }, pressed ? { backgroundColor: color } : null]}
         >
-          {({ pressed }) => <Text style={[s.pillT, { color: pressed ? '#FFFFFF' : yes ? M.onYesContainer : M.onNoContainer }]}>{t(`reason.${code}` as Key)}</Text>}
+          {({ pressed }) => (
+            <Text style={[s.pillT, { color: pressed ? '#FFFFFF' : yes ? M.onYesContainer : M.onNoContainer }]} numberOfLines={2}>
+              {t(`reason.${code}` as Key)}
+            </Text>
+          )}
         </Pressable>
       ))}
     </Animated.View>
@@ -153,20 +157,25 @@ export function VotePanel({
   return (
     <View style={{ gap: 12 }}>
       <View style={s.trio} testID="vote-row">
-        <RoundVote side="left" size={60} label chosen={r.my_vote === 'reject'} onPress={() => pick('left')} testID="vote-no" />
-        <View style={s.mid}>{share}</View>
-        <RoundVote side="right" size={60} label chosen={r.my_vote === 'approve'} onPress={() => pick('right')} testID="vote-yes" />
+        {picking === 'right' ? null : (
+          <RoundVote side="left" size={60} label chosen={r.my_vote === 'reject' || picking === 'left'} onPress={() => pick('left')} testID="vote-no" />
+        )}
+        {picking ? (
+          <SideReasons
+            key={picking}
+            side={picking}
+            onPick={(code) => {
+              setPicking(null);
+              onVote(r.id, picking === 'right' ? 'approve' : 'reject', code);
+            }}
+          />
+        ) : (
+          <View style={s.mid}>{share}</View>
+        )}
+        {picking === 'left' ? null : (
+          <RoundVote side="right" size={60} label chosen={r.my_vote === 'approve' || picking === 'right'} onPress={() => pick('right')} testID="vote-yes" />
+        )}
       </View>
-      {picking ? (
-        <SideReasons
-          key={picking}
-          side={picking}
-          onPick={(code) => {
-            setPicking(null);
-            onVote(r.id, picking === 'right' ? 'approve' : 'reject', code);
-          }}
-        />
-      ) : null}
       {r.my_vote || mine ? <VoteResults r={r} meId={meId} reasons={reasons} /> : null}
       {/* The asker keeps seeing how long voting stays open. */}
       {mine ? <Text style={s.when}>{left}</Text> : null}
@@ -184,7 +193,7 @@ const s = StyleSheet.create({
   round: { borderRadius: R.full, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 3px 8px rgba(35,26,22,0.25)' },
   label: { ...T.labelLarge, fontWeight: '700' },
   light: { borderWidth: 1, borderColor: M.outlineVariant, boxShadow: '0px 4px 12px rgba(35,26,22,0.14)' },
-  side: { gap: 8 },
-  pill: { minHeight: 44, borderRadius: R.full, borderWidth: 2, backgroundColor: M.surfaceContainerLowest, justifyContent: 'center', paddingHorizontal: 16, boxShadow: '0px 2px 6px rgba(35,26,22,0.12)' },
-  pillT: { ...T.labelLarge, fontWeight: '700' },
+  grid: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: { width: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 44, borderRadius: R.lg, borderWidth: 2, backgroundColor: M.surfaceContainerLowest, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 4, boxShadow: '0px 2px 6px rgba(50,30,15,0.12)' },
+  pillT: { ...T.labelLarge, fontSize: 13, lineHeight: 17, fontWeight: '700', textAlign: 'center' },
 });
