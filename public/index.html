@@ -7,6 +7,7 @@
     <title>%WEB_TITLE%</title>
     <meta name="description" content="Kharidne se pehle, janta se poocho — Le le ya Rehne de? Free, in Hindi, English and Hinglish." />
     <meta name="theme-color" content="#E8590C" />
+    <script>try { if (localStorage.getItem('rz.theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}</script>
     <!-- Link preview on WhatsApp, Telegram, Reddit, X -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Ruko Zara" />
@@ -41,6 +42,11 @@
       /* Shown instantly while the app downloads; the app replaces it when it starts. */
       body { margin: 0; background: #F3EEE8; font-family: -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif; }
       .boot { flex: 1; padding: 0 16px; }
+      /* Dark mode chosen in the app (3 Dec): the loading screen matches before the app arrives. */
+      html.dark body { background: #141110; }
+      html.dark .boot h1 { color: #F3EEE8; }
+      html.dark .boot .c { background: #26211F; border-color: #3A3430; }
+      html.dark .boot .b { background: #3A3430; }
       .boot h1 { font-size: 22px; font-weight: 800; color: #1c1917; margin: 16px 0 22px; display: flex; align-items: center; gap: 9px; }
       .boot .m { width: 30px; height: 30px; border-radius: 7px; background: #E8590C; display: flex; align-items: center; justify-content: center; }
       .boot .c { background: #fff; border: 1px solid #ede4da; border-radius: 20px; padding: 16px; margin-bottom: 12px; }

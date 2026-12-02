@@ -1,11 +1,43 @@
-import { Globe, IconText } from './Icon';
+import { Globe, IconText, Moon, Sun } from './Icon';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LANGS, useT } from '../lib/i18n';
-import { E, M, R, T } from '../lib/theme';
+import { canSwitchTheme, E, M, R, setTheme, T, THEME } from '../lib/theme';
 
-/** Header button: shows the current language and lets the user switch from any screen. */
+/**
+ * Dark / light switch (3 Dec, Arpit: "a toggle on top like language"). Shows where you'd go: a moon in
+ * light mode, a sun in dark mode. Website only (see theme.ts).
+ */
+function ThemeButton() {
+  const { t } = useT();
+  if (!canSwitchTheme) return null;
+  const dark = THEME === 'dark';
+  const I = dark ? Sun : Moon;
+  return (
+    <Pressable
+      onPress={() => setTheme(dark ? 'light' : 'dark')}
+      style={s.round}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={t(dark ? 'theme.toLight' : 'theme.toDark')}
+      testID="theme-toggle"
+    >
+      <I size={18} color={M.onTopBarVariant} />
+    </Pressable>
+  );
+}
+
+/** Header buttons: dark/light, then the current language (switch from any screen). */
 export function LanguageButton() {
+  return (
+    <View style={s.both}>
+      <ThemeButton />
+      <LanguagePill />
+    </View>
+  );
+}
+
+function LanguagePill() {
   const { lang, setLang } = useT();
   const [open, setOpen] = useState(false);
   const current = LANGS.find((l) => l.id === lang) ?? LANGS[0];
@@ -49,6 +81,8 @@ export function LanguageButton() {
 }
 
 const s = StyleSheet.create({
+  both: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  round: { width: 38, height: 38, borderRadius: R.full, borderWidth: 1, borderColor: M.topBarOutline, alignItems: 'center', justifyContent: 'center' },
   // Material assist chip
   pill: { marginRight: 12, paddingHorizontal: 10, minHeight: 32, justifyContent: 'center', borderRadius: R.sm, borderWidth: 1, borderColor: M.topBarOutline },
   pillT: { ...T.labelLarge, color: M.onTopBarVariant },

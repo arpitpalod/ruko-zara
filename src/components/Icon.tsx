@@ -18,6 +18,8 @@ export { default as CircleCheck } from 'lucide-react-native/icons/circle-check';
 export { default as Eye } from 'lucide-react-native/icons/eye';
 export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
 export { default as Globe } from 'lucide-react-native/icons/globe';
+export { default as Moon } from 'lucide-react-native/icons/moon';
+export { default as Sun } from 'lucide-react-native/icons/sun';
 export { default as Link2 } from 'lucide-react-native/icons/link-2';
 export { default as PartyPopper } from 'lucide-react-native/icons/party-popper';
 export { default as ShieldCheck } from 'lucide-react-native/icons/shield-check';

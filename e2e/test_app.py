@@ -1141,3 +1141,32 @@ def test_deck_button_fills_with_colour_while_dragging(page):
     other = float(page.get_by_test_id("deck-yes").evaluate("e => getComputedStyle(e.parentElement).opacity"))
     assert other < 0.5, other
     page.mouse.up()
+
+
+def test_dark_and_light_switch(page):
+    """3 Dec, Arpit: dark and light, switched by a button next to the language. The choice is kept (a
+    reload stays dark) and the loading screen matches it."""
+    open_app(page, "English")
+    skip_decide(page)
+    bg = "getComputedStyle(document.body).backgroundColor"
+    assert page.evaluate(bg) in ("rgb(243, 238, 232)", "rgba(0, 0, 0, 0)"), page.evaluate(bg)
+    toggle = page.locator('[data-testid="theme-toggle"] >> visible=true').first
+    assert toggle.get_attribute("aria-label") == "Switch to dark mode"
+    toggle.click()
+    page.wait_for_load_state()
+    page.locator('[data-testid="theme-toggle"] >> visible=true').first.wait_for()
+    assert page.evaluate(bg) == "rgb(20, 17, 16)", page.evaluate(bg)
+    assert page.evaluate("document.documentElement.classList.contains('dark')")  # loading screen dark too
+    skip_decide(page)
+    card = page.get_by_test_id("deck-card")
+    assert card.evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(38, 33, 31)"
+    page.reload()
+    page.locator('[data-testid="theme-toggle"] >> visible=true').first.wait_for()
+    assert page.evaluate(bg) == "rgb(20, 17, 16)", "dark wasn't kept"
+    back = page.locator('[data-testid="theme-toggle"] >> visible=true').first
+    assert back.get_attribute("aria-label") == "Switch to light mode"
+    back.click()
+    page.wait_for_load_state()
+    page.locator('[data-testid="theme-toggle"] >> visible=true').first.wait_for()
+    assert not page.evaluate("document.documentElement.classList.contains('dark')")
+    assert page.evaluate(bg) != "rgb(20, 17, 16)"
