@@ -604,6 +604,12 @@ def test_shop_photo_on_feed_and_arzi_page(page):
     big = page.get_by_test_id("photo").last
     big.wait_for()
     assert big.bounding_box()["height"] >= 200
+    # 2 Dec, Arpit: a tap on the picture opens nothing; the shop has its own link button.
+    pages = len(page.context.pages)
+    big.click()
+    page.wait_for_timeout(600)
+    assert len(page.context.pages) == pages, "the photo opened the shop"
+    assert "/request/r1" in page.url
 
 
 def _verify_email(page):

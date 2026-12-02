@@ -53,7 +53,6 @@ export function ArziView({
   photoH,
   opinions,
   onOpinions,
-  photoOpensShop,
   deck = false,
   onOpen,
   footer,
@@ -64,7 +63,6 @@ export function ArziView({
   opinions?: Comment[] | null;
   /** "Read all and add yours": opens the arzi page. */
   onOpinions?: () => void;
-  photoOpensShop?: boolean;
   deck?: boolean;
   /** Deck: a tap on the card opens the arzi page. */
   onOpen?: () => void;
@@ -151,12 +149,8 @@ export function ArziView({
         <Text style={s.tPrice}>{inr(r.price_inr)}</Text>
       </View>
       {photo ? (
-        <Pressable
-          onPress={photoOpensShop && r.link ? tap(() => openLink(r.link!)) : undefined}
-          disabled={!(photoOpensShop && r.link)}
-          style={[s.hero, { height: photoH, borderBottomWidth: 0 }]}
-          testID="photo"
-        >
+        // Just the picture: a tap does nothing (2 Dec, Arpit). The shop link has its own button below.
+        <View style={[s.hero, { height: photoH, borderBottomWidth: 0 }]} testID="photo">
           <Image
             source={{ uri: photo }}
             style={s.fill}
@@ -165,7 +159,7 @@ export function ArziView({
             accessibilityLabel={t('card.photo', { item: r.item })}
             accessibilityIgnoresInvertColors
           />
-        </Pressable>
+        </View>
       ) : null}
       <View style={s.blocks}>
         <Block label={t('arzi.why')}>

@@ -61,9 +61,9 @@ export function RequestCard({ r: real, meId, onVote, onPress, full, authorBanned
       {viewer.isAdmin && real.feature_ok ? <IconText icon={Check} size={14} color={M.onSurfaceVariant} box={s.flag} style={s.flagT}>{t('admin.featureOk')}</IconText> : null}
 
       {full && photo ? (
-        <Pressable onPress={r.link ? () => openLink(r.link!) : undefined} style={s.photoBig} accessibilityLabel={t('card.photo', { item: r.item })} testID="photo">
+        <View style={s.photoBig} accessibilityLabel={t('card.photo', { item: r.item })} testID="photo">
           <Image source={{ uri: photo }} style={s.fill} resizeMode="contain" onError={() => setBroken(true)} accessibilityIgnoresInvertColors />
-        </Pressable>
+        </View>
       ) : null}
       <View style={s.head}>
         {!full && photo ? (

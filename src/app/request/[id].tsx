@@ -226,7 +226,7 @@ export default function RequestDetail() {
                 {r.hidden ? <IconText icon={EyeOff} size={14} color={M.onSurfaceVariant} style={s.flagT}>{t('admin.hiddenBadge')}</IconText> : null}
               </View>
             ) : null}
-            <ArziView r={r} photoH={260} photoOpensShop />
+            <ArziView r={r} photoH={260} />
           </View>
           <VotePanel r={r} meId={user.id} onVote={onVote} reasons={reasons} share={voteRow ? shareBtn : undefined} />
         </View>
