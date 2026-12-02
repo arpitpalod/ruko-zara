@@ -53,6 +53,7 @@ export const M = {
  *   ?look=gulabi   rani pink                               ?look=neel     indigo, orange savings
  *   ?look=jamun    deep purple                             ?look=mono     black and white, orange money
  *   ?look=aasmaan  saffron on a pale sky page              ?look=chai     rust on warm stone
+ *   ?look=saffron-chai  Saffron's orange on Chai's page
  * Read once at start-up (web, dev site only) and kept for the tab; the live app keeps the colours above.
  */
 type Colours = Partial<Record<keyof typeof M, string>>;
@@ -118,6 +119,11 @@ const LOOKS: Record<string, { m: Colours; shadow: string }> = {
   aasmaan: {
     shadow: '15,35,60',
     m: light({ page: '#F0F6FB', tints: ['#E7F0F8', '#DEEAF5', '#D5E3F1', '#CCDDED'], line: '#C7D7E6', primary: '#C74800', pc: '#FFDBCE', onPc: '#5C1F00', ink: COOL }),
+  },
+  // 9th (2 Dec, Arpit): Saffron's orange on Chai's darker page, so the cards stand out more.
+  'saffron-chai': {
+    shadow: '50,30,15',
+    m: light({ page: '#F3EEE8', tints: ['#EDE5DC', '#E7DDD2', '#E1D5C8', '#DACCBE'], line: '#D6C8BA', primary: '#C74800', pc: '#FFE2CF', onPc: '#5C1F00' }),
   },
   chai: {
     shadow: '50,30,15',
