@@ -263,7 +263,7 @@ export default function RequestDetail() {
             </Pressable>
             {!user.isAdmin && r.user_id ? (
               <Pressable onPress={() => block(r.user_id, true)}>
-                <Text style={s.report}>{t('detail.block', { handle: r.handle })}</Text>
+                <Text style={s.report}>{t('detail.block')}</Text>
               </Pressable>
             ) : null}
           </View>

@@ -156,17 +156,19 @@ def test_english_mode_is_english(page):
 def test_names_never_change_with_language(page):
     """A person's random name is their identity: the same in every language. (Read on the arzi page since
     1 Dec, when the deck card stopped showing who asked; Arpit OK'd moving this check. Since 2 Dec the arzi
-    page doesn't say who asked either, so the name is read off its Block link.)"""
+    page doesn't say who asked either, and later that day the Block link stopped naming them too, so the
+    names are read off the opinions; Arpit OK'd both moves.)"""
     open_app(page, "English")
     skip_decide(page)
+    deck_vote(page, "no")  # past Goa to the iPhone arzi, which has opinions
     open_top_arzi(page)
-    page.get_by_text(re.compile(r"^Block ")).first.wait_for()
+    page.get_by_text("What people say (2)").wait_for()
     names = re.findall(r"(?:Kanjoos|Bachat|Sasta|Samajhdar|Chillar|Hisaabi|Sabar) [A-Za-z]+ \d+", page.inner_text("body"))
     assert names, "expected the usual random names"
     page.locator('[aria-label="Change language / भाषा बदलें"] >> visible=true').first.click()
     page.get_by_text("हिन्दी", exact=True).last.click()
-    page.get_by_text(re.compile("को ब्लॉक करें")).first.wait_for()
-    assert names[0] in page.inner_text("body")
+    page.get_by_text("इस व्यक्ति को ब्लॉक करें").first.wait_for()
+    assert all(n in page.inner_text("body") for n in names), names
 
 
 def test_page_shell_and_no_icon_font(page):
@@ -252,6 +254,7 @@ def test_voting_on_the_arzi_page_returns_to_the_deck(page):
     open_top_arzi(page)
     page.get_by_test_id("vote-row").wait_for()
     assert "asked by" not in page.inner_text("body")  # 2 Dec: the arzi page doesn't say it either
+    assert page.get_by_text("Block this person", exact=True).count() == 1  # nor does Block (2 Dec)
     page.get_by_test_id("vote-yes").click()
     page.get_by_test_id("reason-need_it").click()
     page.wait_for_url(re.compile(r"/$"))
