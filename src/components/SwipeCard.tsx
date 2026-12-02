@@ -39,6 +39,7 @@ export function SwipeCard({
   onBlocked,
   enterFrom,
   height,
+  tall,
   testID,
 }: {
   children: ReactNode;
@@ -56,11 +57,18 @@ export function SwipeCard({
   onBlocked?: () => void;
   /** Brought back with the back button: slides in from the side it left by. */
   enterFrom?: SwipeSide;
-  height: number;
+  /** Fixed height (deck). Left out: as tall as its content (the arzi page). */
+  height?: number;
+  /**
+   * A card taller than the screen that scrolls with the page (the arzi page, 3 Dec, Arpit: "after enlarging
+   * the card, the user can still move it, like the deck"). The stamp and reasons go in the part of the card
+   * that's on screen, between the header and the opinion box.
+   */
+  tall?: boolean;
   testID?: string;
 }) {
   const { t } = useT();
-  const { width } = useWindowDimensions();
+  const { width, height: winH } = useWindowDimensions();
   const w = Math.min(width, 520);
   const far = w / 3;
   const pos = useRef(new Animated.ValueXY()).current;
@@ -135,11 +143,22 @@ export function SwipeCard({
       },
     };
 
+  // Where the reasons go, measured from the card's top: the whole card on the deck; on a tall card, the part
+  // of it that's on screen (under the header, above the opinion box).
+  const [band, setBand] = useState({ top: 0, h: height ?? 0 });
+  const bandOf = (f: { y: number; h: number }) => {
+    if (!tall) return { top: 0, h: f.h };
+    const top = Math.max(f.y, 72);
+    const bottom = Math.min(f.y + f.h, winH - 96);
+    return { top: top - f.y, h: Math.max(220, bottom - top) };
+  };
+  const bandNow = useRef(band);
   // The reason at the finger's height, if it's on one.
   const onTarget = (moveY: number, n: number): number | null => {
     const f = frame.current;
     const y = moveY - f.y;
-    for (let i = 0; i < n; i++) if (Math.abs(railY(i, n, f.h) - y) <= 24) return i;
+    const b = bandNow.current;
+    for (let i = 0; i < n; i++) if (Math.abs(b.top + railY(i, n, b.h) - y) <= 24) return i;
     return null;
   };
 
@@ -152,7 +171,11 @@ export function SwipeCard({
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
           buzzed.current = false;
-          box.current?.measureInWindow((x: number, y: number, bw: number, bh: number) => (frame.current = { x, y, w: bw, h: bh }));
+          box.current?.measureInWindow((x: number, y: number, bw: number, bh: number) => {
+            frame.current = { x, y, w: bw, h: bh };
+            bandNow.current = bandOf(frame.current);
+            setBand(bandNow.current);
+          });
         },
         onPanResponderMove: (_, g) => {
           pos.setValue({ x: g.dx, y: g.dy * 0.3 });
@@ -203,7 +226,9 @@ export function SwipeCard({
     [far],
   );
 
-  const rotate = pos.x.interpolate({ inputRange: [-w, 0, w], outputRange: ['-12deg', '0deg', '12deg'] });
+  // A tall card turns less: it pivots on its middle, far below the part on screen.
+  const tilt = tall ? 4 : 12;
+  const rotate = pos.x.interpolate({ inputRange: [-w, 0, w], outputRange: [`-${tilt}deg`, '0deg', `${tilt}deg`] });
   const clamp = 'clamp' as const;
   const tintYes = pos.x.interpolate({ inputRange: [0, far], outputRange: [0, 0.22], extrapolate: clamp });
   const tintNo = pos.x.interpolate({ inputRange: [-far, 0], outputRange: [0.22, 0], extrapolate: clamp });
@@ -222,6 +247,7 @@ export function SwipeCard({
         pointerEvents="none"
         style={[
           s.stamp,
+          { top: band.top + 26 },
           yes ? s.stampYes : s.stampNo,
           { opacity: yes ? stampYes : stampNo, transform: [{ rotate: yes ? '-14deg' : '14deg' }, { scale: yes ? landYes : landNo }] },
         ]}
@@ -241,7 +267,7 @@ export function SwipeCard({
       <Animated.View
         {...responder.panHandlers}
         testID={testID}
-        style={[s.card, { height, transform: [{ translateX: pos.x }, { translateY: pos.y }, { rotate }] }]}
+        style={[s.card, height != null ? { height } : null, { transform: [{ translateX: pos.x }, { translateY: pos.y }, { rotate }] }]}
       >
         <JustDragged.Provider value={justDragged}>{children}</JustDragged.Provider>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: M.yes, opacity: tintYes }]} />
@@ -254,8 +280,8 @@ export function SwipeCard({
         ) : null}
       </Animated.View>
       {/* The reasons stay still down the edge while the card moves under them. */}
-      <View ref={box} pointerEvents="none" style={[s.over, { height }]}>
-        {pick && reasons ? <Rail pick={pick} labels={reasons[pick.side]} fw={frame.current.w} h={height} fill={fill} /> : null}
+      <View ref={box} pointerEvents="none" style={[s.over, height != null ? { height } : { bottom: 0 }]}>
+        {pick && reasons ? <Rail pick={pick} labels={reasons[pick.side]} fw={frame.current.w} top={band.top} h={band.h} fill={fill} /> : null}
       </View>
     </>
   );
@@ -264,7 +290,7 @@ export function SwipeCard({
 /** Rail slots run from below the stamp (which can show a two-line reason) to just above the buttons. */
 const railY = (i: number, n: number, h: number) => h * (0.42 + (0.46 * i) / Math.max(1, n - 1));
 
-function Rail({ pick, labels, fw, h, fill }: { pick: { side: SwipeSide; idx: number; hover: number | null }; labels: string[]; fw: number; h: number; fill: Animated.Value }) {
+function Rail({ pick, labels, fw, top, h, fill }: { pick: { side: SwipeSide; idx: number; hover: number | null }; labels: string[]; fw: number; top: number; h: number; fill: Animated.Value }) {
   const yes = pick.side === 'right';
   const n = labels.length;
   const W = 224;
@@ -276,7 +302,7 @@ function Rail({ pick, labels, fw, h, fill }: { pick: { side: SwipeSide; idx: num
         const filling = !on && pick.hover === i;
         return (
           // A fixed-width slot (for placing), the pill inside sized to its words so none gets cut.
-          <View key={label} style={[s.slot, { left: yes ? fw - W - 6 : 6, top: railY(i, n, h) - 22, width: W, alignItems: yes ? 'flex-end' : 'flex-start' }]}>
+          <View key={label} style={[s.slot, { left: yes ? fw - W - 6 : 6, top: top + railY(i, n, h) - 22, width: W, alignItems: yes ? 'flex-end' : 'flex-start' }]}>
             <View
               testID={on ? 'reason-locked' : filling ? 'reason-filling' : undefined}
               style={[

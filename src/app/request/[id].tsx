@@ -2,12 +2,12 @@ import { Ban, Camera, CircleCheck, Eye, EyeOff, IconText, MessageCircle, Send, S
 import { Button, Card, CheckRow, Field } from '../../components/ui';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ArziView } from '../../components/ArziView';
 import { VotePanel } from '../../components/VoteControls';
 import { setDeckNote } from '../../lib/deckNote';
 import { releaseKeyboard } from '../../lib/keepKeyboard';
-import { cardStyle } from '../../components/SwipeCard';
+import { cardStyle, SwipeCard } from '../../components/SwipeCard';
 import { AskCard } from '../../components/AskCard';
 import { ShareCardModal } from '../../components/ShareCardModal';
 import { ShareResult } from '../../components/ShareResult';
@@ -18,10 +18,10 @@ import { api } from '../../lib/api';
 import { ago, applyVote, inr, timeLeft } from '../../lib/format';
 import { arrivedOn, leftArrival } from '../../lib/entry';
 import { requestUrl, shareOnWhatsApp } from '../../lib/share';
-import { useT } from '../../lib/i18n';
+import { useT, type Key } from '../../lib/i18n';
 import { requireLogin, useUser, openLogin } from '../../lib/session';
 import { M, R, T } from '../../lib/theme';
-import type { ReasonCount, VoteReason } from '../../lib/reasons';
+import { REASONS, type ReasonCount, type VoteReason } from '../../lib/reasons';
 import type { Comment, FeedItem, Verdict } from '../../lib/types';
 
 /** One arzi: full reason, live votes, and "janta ki raay" (comments). */
@@ -73,10 +73,13 @@ export default function RequestDetail() {
     }, [load]),
   );
 
-  const onVote = async (rid: string, v: Verdict, reason: VoteReason) => {
+  // The card can be swiped like a deck card (3 Dec); a vote that fails brings it back.
+  const dragX = useRef(new Animated.Value(0)).current;
+  const [swipeKey, setSwipeKey] = useState(0);
+  const onVote = async (rid: string, v: Verdict, reason: VoteReason | null) => {
     setR((x) => (x ? (x.preview ? { ...x, my_vote: v } : applyVote(x, v)) : x));
     try {
-      await api.vote(rid, v, reason);
+      await api.vote(rid, v, reason ?? undefined);
       // Voted: back to the deck (Arpit, 1 Dec), which moves past this arzi.
       setDeckNote({ id: rid, v, reason });
       setTimeout(() => {
@@ -86,6 +89,8 @@ export default function RequestDetail() {
     } catch (e: any) {
       setMsg(friendly(e, t));
       if (isGuestLimit(e)) openLogin();
+      setSwipeKey((k) => k + 1);
+      dragX.setValue(0);
       load();
     }
   };
@@ -190,6 +195,21 @@ export default function RequestDetail() {
   // Open arzi: ✕ [WhatsApp] ✓ in one row (2 Dec), for the asker too (they can vote on their own);
   // closed arzi keep WhatsApp on its own.
   const voteRow = !!timeLeft(r.closes_at, t);
+  const cardBody = (
+    <>
+      {user.isAdmin && (banned.has(r.user_id) || r.hidden) ? (
+        <View style={s.flags}>
+          {banned.has(r.user_id) ? <IconText icon={Ban} size={14} color={M.onSurfaceVariant} style={s.flagT}>{t('admin.bannedBadge')}</IconText> : null}
+          {r.hidden ? <IconText icon={EyeOff} size={14} color={M.onSurfaceVariant} style={s.flagT}>{t('admin.hiddenBadge')}</IconText> : null}
+        </View>
+      ) : null}
+      <ArziView r={r} photoH={260} />
+    </>
+  );
+  const swipeLabels = {
+    right: REASONS.approve.map((c) => t(`reason.${c}` as Key)),
+    left: REASONS.reject.map((c) => t(`reason.${c}` as Key)),
+  };
   const shareBtn = (
     <Button
       label={t(voteRow ? 'share.row' : 'share.button')}
@@ -220,16 +240,28 @@ export default function RequestDetail() {
       >
         {arrivedOn(r.id) ? <WhatIsCard /> : null}
         <View style={{ gap: 12 }}>
-          <View style={s.card}>
-            {user.isAdmin && (banned.has(r.user_id) || r.hidden) ? (
-              <View style={s.flags}>
-                {banned.has(r.user_id) ? <IconText icon={Ban} size={14} color={M.onSurfaceVariant} style={s.flagT}>{t('admin.bannedBadge')}</IconText> : null}
-                {r.hidden ? <IconText icon={EyeOff} size={14} color={M.onSurfaceVariant} style={s.flagT}>{t('admin.hiddenBadge')}</IconText> : null}
-              </View>
-            ) : null}
-            <ArziView r={r} photoH={260} />
-          </View>
-          <VotePanel r={r} meId={user.id} onVote={onVote} reasons={reasons} share={voteRow ? shareBtn : undefined} />
+          {voteRow ? (
+            // Open: the card moves like a deck card (3 Dec, Arpit, from Tinder's open profile): drag sideways,
+            // that side's reasons come down the screen edge, rest on one to pick it, let go to vote.
+            <View>
+              <SwipeCard
+                key={swipeKey}
+                tall
+                reasons={swipeLabels}
+                dragX={dragX}
+                onSwipe={(side, idx) => {
+                  const v: Verdict = side === 'right' ? 'approve' : 'reject';
+                  onVote(r.id, v, idx === null ? null : REASONS[v][idx]);
+                }}
+                testID="arzi-card"
+              >
+                {cardBody}
+              </SwipeCard>
+            </View>
+          ) : (
+            <View style={s.card}>{cardBody}</View>
+          )}
+          <VotePanel r={r} meId={user.id} onVote={onVote} reasons={reasons} share={voteRow ? shareBtn : undefined} dragX={voteRow ? dragX : undefined} />
         </View>
         {own(r.user_id) && timeLeft(r.closes_at, t) ? <Text style={s.nudge}>{t('share.nudge')}</Text> : null}
         {own(r.user_id) && canShareResult(r) ? (
@@ -255,18 +287,6 @@ export default function RequestDetail() {
         ) : null}
         {own(r.user_id) && !r.preview ? (
           <CheckRow label={t('feature.ask')} checked={!!r.feature_ok} onChange={toggleFeature} testID="feature-own" />
-        ) : null}
-        {!own(r.user_id) ? (
-          <View style={s.actions}>
-            <Pressable onPress={() => report('request', r.id)} disabled={reported.has(r.id)}>
-              <Text style={s.report}>{reported.has(r.id) ? t('detail.reported') : t('detail.report')}</Text>
-            </Pressable>
-            {!user.isAdmin && r.user_id ? (
-              <Pressable onPress={() => block(r.user_id, true)}>
-                <Text style={s.report}>{t('detail.block')}</Text>
-              </Pressable>
-            ) : null}
-          </View>
         ) : null}
         {user.isAdmin ? (
           <Button
@@ -340,6 +360,25 @@ export default function RequestDetail() {
             ) : null}
           </Card>
         ))}
+        {/* Report and Block last, as two full-width buttons under the opinions (3 Dec, Arpit, from Tinder). */}
+        {!own(r.user_id) ? (
+          <View style={s.endBtns}>
+            {!user.isAdmin && r.user_id ? (
+              <Pressable onPress={() => block(r.user_id, true)} style={({ pressed }) => [s.endBtn, pressed ? s.endBtnOn : null]} accessibilityRole="button" testID="arzi-block">
+                <Text style={s.endT}>{t('detail.block')}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={() => report('request', r.id)}
+              disabled={reported.has(r.id)}
+              style={({ pressed }) => [s.endBtn, pressed ? s.endBtnOn : null]}
+              accessibilityRole="button"
+              testID="arzi-report"
+            >
+              <Text style={[s.endT, { color: reported.has(r.id) ? M.onSurfaceVariant : M.no }]}>{reported.has(r.id) ? t('detail.reported') : t('detail.report')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </ScrollView>
 
       <View style={s.composer}>
@@ -369,6 +408,10 @@ const GREY = { bg: 'transparent', fg: M.onSurfaceVariant, border: M.outlineVaria
 const s = StyleSheet.create({
   wrap: { padding: 16, gap: 12, paddingBottom: 24, width: '100%', maxWidth: 600, alignSelf: 'center' },
   card: { ...cardStyle },
+  endBtns: { gap: 8, marginTop: 8 },
+  endBtn: { minHeight: 52, borderRadius: R.lg, backgroundColor: M.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  endBtnOn: { backgroundColor: M.surfaceContainerHighest },
+  endT: { ...T.titleMedium, fontWeight: '700', color: M.onSurface },
   flags: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 14 },
   flagT: { ...T.labelMedium, color: M.onSurfaceVariant },
   empty: { ...T.body, textAlign: 'center', color: M.onSurfaceVariant, marginVertical: 24 },
@@ -376,7 +419,6 @@ const s = StyleSheet.create({
   cHidden: { ...T.labelMedium, color: M.onSurfaceVariant },
   cAdmin: { ...T.labelMedium, color: M.onSurfaceVariant, alignSelf: 'flex-start' },
   nudge: { ...T.bodySmall, color: M.onSurfaceVariant, textAlign: 'center' },
-  report: { ...T.labelLarge, fontWeight: '500', color: M.onSurfaceVariant, paddingVertical: 4 },
   actions: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },
   h: { ...T.titleLarge, color: M.onSurface, marginTop: 12 },
   muted: { ...T.bodySmall, fontSize: 12, color: M.onSurfaceVariant },

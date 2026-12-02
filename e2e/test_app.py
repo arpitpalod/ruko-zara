@@ -1085,3 +1085,59 @@ def test_asker_can_vote_on_their_own_arzi(page):
             continue
         deck_vote(page, "no")
     assert seen, "own arzi not in the deck"
+
+
+def test_arzi_page_card_swipes_like_the_deck(page):
+    """3 Dec, Arpit (from Tinder's open profile): on the arzi page the card still moves like a deck card.
+    Drag sideways: that side's reasons come down the visible part of the screen, the button on that side
+    grows and fills with colour; rest on a reason, let go: the vote counts with it and you're back on the
+    deck. Report and Block sit at the very bottom, under the opinions."""
+    open_app(page, "English")
+    skip_decide(page)
+    deck_vote(page, "no")  # past Goa to the iPhone arzi (has opinions)
+    page.get_by_test_id("deck-card").click(position={"x": 150, "y": 30})
+    page.wait_for_url(re.compile(r"/request/"))
+    card = page.get_by_test_id("arzi-card")
+    card.wait_for()
+    # Bottom of the page: opinions first, then Block and Report as the last two things.
+    ends = [page.get_by_test_id("arzi-block").bounding_box(), page.get_by_test_id("arzi-report").bounding_box()]
+    last_opinion = page.get_by_text("Hisaabi Chacha 88").first.bounding_box()
+    assert last_opinion["y"] < ends[0]["y"] < ends[1]["y"], (last_opinion, ends)
+    assert ends[0]["width"] > 300, "Block should be full width"
+    # Drag the card right, onto Buy it's 2nd reason, and rest there.
+    w0 = page.get_by_test_id("vote-yes").bounding_box()["width"]
+    vh = page.viewport_size["height"]
+    b = card.bounding_box()
+    top, bottom = max(b["y"], 72), min(b["y"] + b["height"], vh - 96)
+    ry = top + max(220, bottom - top) * (0.42 + 0.46 * 1 / 2)
+    x, y = b["x"] + b["width"] / 2, top + 40
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 80, y, steps=8)
+    page.mouse.move(x + 190, ry, steps=10)
+    page.wait_for_timeout(500)
+    page.get_by_test_id("reason-locked").wait_for()
+    assert "Worth the price" in page.get_by_test_id("reason-locked").inner_text()
+    assert page.get_by_test_id("vote-yes").bounding_box()["width"] > w0 * 1.15, "✓ didn't grow"
+    page.mouse.move(x + 200, ry, steps=8)
+    page.mouse.up()
+    page.wait_for_url(re.compile(r"/$"))
+    page.evaluate("async () => { await window.__rzFlush(); await window.__rzFlush(); }")
+    ev = page.evaluate("window.__rzEvents || []")
+    cast = [e["p"] for e in ev if e["n"] == "vote_cast"]
+    assert cast and cast[-1].get("side") == "yes" and cast[-1].get("reason") == "worth_price", ev[-6:]
+
+
+def test_deck_button_fills_with_colour_while_dragging(page):
+    """3 Dec, Arpit (from Tinder): dragging a deck card, the button on that side grows and fills with its
+    colour; the other fades."""
+    open_app(page, "English")
+    skip_decide(page)
+    w0 = page.get_by_test_id("deck-no").bounding_box()["width"]
+    drag_vote(page, "no", 0, release=False, rest=False)
+    fill = float(page.get_by_test_id("deck-no-fill").evaluate("e => getComputedStyle(e).opacity"))
+    assert fill > 0.9, fill
+    assert page.get_by_test_id("deck-no").bounding_box()["width"] > w0 * 1.15
+    other = float(page.get_by_test_id("deck-yes").evaluate("e => getComputedStyle(e.parentElement).opacity"))
+    assert other < 0.5, other
+    page.mouse.up()

@@ -44,17 +44,17 @@ export function RoundVote({
   const { t } = useT();
   const yes = side === 'right';
   const clamp = 'clamp' as const;
-  const scale = dragX?.interpolate(
-    yes ? { inputRange: [0, far], outputRange: [1, 1.2], extrapolate: clamp } : { inputRange: [-far, 0], outputRange: [1.2, 1], extrapolate: clamp },
-  );
-  const opacity = dragX?.interpolate(
-    yes ? { inputRange: [-far, 0], outputRange: [0.3, 1], extrapolate: clamp } : { inputRange: [0, far], outputRange: [1, 0.3], extrapolate: clamp },
-  );
+  // Dragging towards this button (3 Dec, Arpit, from Tinder): it grows and fills with its colour; the
+  // other one fades away.
+  const toward = dragX?.interpolate(yes ? { inputRange: [0, far], outputRange: [0, 1], extrapolate: clamp } : { inputRange: [-far, 0], outputRange: [1, 0], extrapolate: clamp });
+  const away = dragX?.interpolate(yes ? { inputRange: [-far, 0], outputRange: [0.15, 1], extrapolate: clamp } : { inputRange: [0, far], outputRange: [1, 0.15], extrapolate: clamp });
+  const scale = toward?.interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] });
   const text = t(yes ? 'card.yes' : 'card.no');
   const color = yes ? M.yes : M.no;
   const I = yes ? Check : X;
+  const iconSize = Math.round(size * (light ? 0.5 : 0.46));
   return (
-    <Animated.View style={[s.wrap, dragX ? { opacity, transform: [{ scale: scale! }] } : null]}>
+    <Animated.View style={[s.wrap, dragX ? { opacity: away, transform: [{ scale: scale! }] } : null]}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -68,7 +68,19 @@ export function RoundVote({
           chosen ? { borderWidth: 4, borderColor: yes ? M.yesContainer : M.noContainer } : null,
         ]}
       >
-        <I size={Math.round(size * (light ? 0.5 : 0.46))} color={light ? color : '#FFFFFF'} strokeWidth={light ? 3.2 : 3} />
+        {light && toward ? (
+          <>
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: size / 2, backgroundColor: color, opacity: toward }]} testID={`${testID}-fill`} />
+            <Animated.View style={{ opacity: toward.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
+              <I size={iconSize} color={color} strokeWidth={3.2} />
+            </Animated.View>
+            <Animated.View pointerEvents="none" style={{ position: 'absolute', opacity: toward }}>
+              <I size={iconSize} color="#FFFFFF" strokeWidth={3.2} />
+            </Animated.View>
+          </>
+        ) : (
+          <I size={iconSize} color={light ? color : '#FFFFFF'} strokeWidth={light ? 3.2 : 3} />
+        )}
       </Pressable>
       {label ? <Text style={[s.label, { color }]}>{text}</Text> : null}
     </Animated.View>
@@ -141,15 +153,20 @@ export function VotePanel({
   onVote,
   reasons,
   share,
+  dragX,
 }: {
   r: FeedItem;
   meId: string;
-  onVote: (id: string, v: Verdict, reason: VoteReason) => void;
+  onVote: (id: string, v: Verdict, reason: VoteReason | null) => void;
+  /** The card's drag (3 Dec): the button on that side grows and lights up, like Tinder's. */
+  dragX?: Animated.Value;
   reasons: ReasonCount[];
   /** The WhatsApp button: sits between ✕ and ✓ (2 Dec, Arpit: no separate box, WhatsApp higher up). */
   share?: React.ReactNode;
 }) {
   const { t } = useT();
+  const { width } = useWindowDimensions();
+  const far = Math.min(width, 520) / 3;
   const [picking, setPicking] = useState<Side | null>(null);
   const row = useRef<React.ComponentRef<typeof View>>(null);
   const [anchor, setAnchor] = useState<{ top: number; bottom: number } | null>(null);
@@ -176,9 +193,9 @@ export function VotePanel({
   return (
     <View style={{ gap: 12 }}>
       <View ref={row} style={s.trio} testID="vote-row">
-        <RoundVote side="left" size={60} label chosen={r.my_vote === 'reject' || picking === 'left'} onPress={() => pick('left')} testID="vote-no" />
+        <RoundVote side="left" size={60} label chosen={r.my_vote === 'reject' || picking === 'left'} onPress={() => pick('left')} dragX={dragX} far={far} testID="vote-no" />
         <View style={s.mid}>{share}</View>
-        <RoundVote side="right" size={60} label chosen={r.my_vote === 'approve' || picking === 'right'} onPress={() => pick('right')} testID="vote-yes" />
+        <RoundVote side="right" size={60} label chosen={r.my_vote === 'approve' || picking === 'right'} onPress={() => pick('right')} dragX={dragX} far={far} testID="vote-yes" />
       </View>
       {picking ? (
         <EdgeReasons
