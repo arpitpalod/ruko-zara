@@ -15,6 +15,7 @@ import { InterestsIntro } from '../../components/InterestsIntro';
 import { useInterests } from '../../lib/interests';
 import { loadNudgeState, markAsked, type NudgeState } from '../../lib/nudges';
 import { refreshMine, useMine } from '../../lib/savings';
+import { useTabSpace } from '../../lib/tabSpace';
 import type { FeedItem, Outcome, Verdict } from '../../lib/types';
 
 /**
@@ -22,6 +23,7 @@ import type { FeedItem, Outcome, Verdict } from '../../lib/types';
  * a slim savings bar with "Post". Results live on the Profile tab.
  */
 export default function Home() {
+  const tabSpace = useTabSpace(0);
   const user = useUser();
   const { t } = useT();
   const [open, setOpen] = useState<FeedItem[] | null>(null);
@@ -92,7 +94,7 @@ export default function Home() {
   return (
     <View style={{ flex: 1 }}>
       <TopBar post />
-      <View style={s.page}>
+      <View style={[s.page, { paddingBottom: tabSpace }]}>
         <UpdateBanner />
         {left !== null && left <= 5 ? (
           <Pressable onPress={() => openLogin()} style={s.guest}>

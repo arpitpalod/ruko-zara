@@ -18,6 +18,7 @@ import { useSession, openLogin } from '../../lib/session';
 import { M, R, T } from '../../lib/theme';
 import type { VoteReason } from '../../lib/reasons';
 import type { FeedItem, Outcome, Verdict } from '../../lib/types';
+import { useTabSpace } from '../../lib/tabSpace';
 
 /**
  * Profile (renamed from My requests, 1 Dec): money saved, your account, and two lists: Results (arzi you
@@ -27,6 +28,7 @@ import type { FeedItem, Outcome, Verdict } from '../../lib/types';
 type Tab = 'results' | 'mine';
 type Row = FeedItem | { header: string; id: string };
 export default function Mine() {
+  const tabSpace = useTabSpace();
   const { user, setUser } = useSession();
   const { t, lang, setLang } = useT();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -138,7 +140,7 @@ export default function Mine() {
       testID="mine-page"
       data={tab ? rows : []}
       keyExtractor={(x) => x.id}
-      contentContainerStyle={s.list}
+      contentContainerStyle={[s.list, { paddingBottom: tabSpace }]}
       refreshing={loading}
       onRefresh={load}
       ListHeaderComponent={

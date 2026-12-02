@@ -5,7 +5,8 @@ import { LanguageButton } from '../../components/LanguageButton';
 import { Logo } from '../../components/Logo';
 import { TabIcon, type TabIconName } from '../../components/TabIcon';
 import { useT } from '../../lib/i18n';
-import { M, T } from '../../lib/theme';
+import { TAB_BAR_GAP, TAB_BAR_H } from '../../lib/tabSpace';
+import { E, M, T } from '../../lib/theme';
 
 const icon = (name: TabIconName) =>
   function Icon({ focused, color }: { focused: boolean; color: ColorValue }) {
@@ -25,8 +26,22 @@ export default function TabsLayout() {
         headerTintColor: M.onTopBar,
         headerShadowVisible: false,
         headerTitleStyle: T.titleLarge,
-        tabBarStyle: { backgroundColor: M.surfaceContainer, borderTopWidth: 0, height: 72 + insets.bottom, paddingTop: 8 },
-        tabBarLabelStyle: { ...T.labelMedium, marginTop: 4 },
+        // Floating, like Instagram's (3 Dec, Arpit): a rounded bar hanging above the bottom edge.
+        tabBarStyle: {
+          position: 'absolute',
+          left: 16,
+          right: 16,
+          bottom: TAB_BAR_GAP + insets.bottom,
+          height: TAB_BAR_H,
+          paddingTop: 5,
+          paddingBottom: 9,
+          borderRadius: 35,
+          borderTopWidth: 0,
+          backgroundColor: M.surfaceContainerHigh,
+          ...E[3],
+        },
+        tabBarItemStyle: { borderRadius: 26 },
+        tabBarLabelStyle: { ...T.labelMedium, marginTop: 2 },
         sceneStyle: { backgroundColor: M.surface },
         headerRight: () => <LanguageButton />,
       }}

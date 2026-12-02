@@ -15,12 +15,14 @@ import { requireLogin, useUser } from '../../lib/session';
 import { M, T } from '../../lib/theme';
 import { CATEGORIES, DURATIONS, type LinkPreview } from '../../lib/types';
 import { track, trackOnce } from '../../lib/track';
+import { useTabSpace } from '../../lib/tabSpace';
 
 const DRAFT = 'rz.newDraft';
 const PENDING = 'rz.postAfterLogin';
 
 /** Nayi Arzi — the purchase request form. Writing the "why" is half the cure. */
 export default function NewRequest() {
+  const tabSpace = useTabSpace();
   const user = useUser();
   const { t } = useT();
   const [item, setItem] = useState('');
@@ -177,7 +179,7 @@ export default function NewRequest() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <TopBar />
-      <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[s.wrap, { paddingBottom: tabSpace + 24 }]} keyboardShouldPersistTaps="handled">
         <Text style={s.lead}>{t('new.lead')}</Text>
 
         <Field label={t('new.item')}>
