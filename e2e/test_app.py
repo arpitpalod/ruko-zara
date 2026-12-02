@@ -973,33 +973,33 @@ def test_arzi_page_scrolls_with_the_keyboard_up(browser, server):
 
 
 def test_arzi_page_reasons_come_on_their_side(page):
-    """2 Dec: tapping ✕ / ✓ turns the vote row itself into that side's reasons, next to the button you
-    tapped (no scrolling down to them): ✕ + Skip it's reasons, Buy it's reasons + ✓. A second tap on the
-    button puts the row back."""
+    """2 Dec: tapping ✕ / ✓ brings that side's reasons in from that edge of the screen, like the deck's
+    rail, stacked just above the vote row: in view without scrolling, the tapped button still visible. A tap
+    elsewhere closes them."""
     open_app(page, "English")
     skip_decide(page)
     page.get_by_test_id("deck-card").get_by_text("Goa trip with college friends").click()
     page.wait_for_url(re.compile(r"/request/"))
     no, yes, row = page.get_by_test_id("vote-no"), page.get_by_test_id("vote-yes"), page.get_by_test_id("vote-row")
+    vw, vh = page.viewport_size["width"], page.viewport_size["height"]
+    row.scroll_into_view_if_needed()
     no.click()
     page.wait_for_timeout(300)
-    nb, rb = no.bounding_box(), row.bounding_box()
-    assert row.get_by_text("Share on WhatsApp").count() == 0 and yes.count() == 0, "row not replaced"
+    rb = row.bounding_box()
     for code in ("dont_need", "wait_sale", "cheaper_option", "too_much"):
         b = page.get_by_test_id(f"reason-{code}").bounding_box()
-        assert b["x"] >= nb["x"] + nb["width"], (code, "not beside ✕")
-        assert rb["y"] - 1 <= b["y"] and b["y"] + b["height"] <= rb["y"] + rb["height"] + 1, (code, "not in the row")
-    no.click()
+        assert abs(b["x"] - 12) <= 2, (code, "not on the left edge", b)
+        assert 0 <= b["y"] and b["y"] + b["height"] <= vh, (code, "out of view")
+        assert b["y"] + b["height"] <= rb["y"] or b["y"] >= rb["y"] + rb["height"], (code, "covers the vote row")
+    page.get_by_test_id("reasons-close").click(position={"x": vw / 2, "y": 80})
     page.wait_for_timeout(300)
-    assert page.get_by_test_id("deck-why").count() == 0, "second tap didn't close the reasons"
-    assert row.get_by_text("Share on WhatsApp").count() == 1
+    assert page.get_by_test_id("deck-why").count() == 0, "a tap elsewhere didn't close the reasons"
     yes.click()
     page.wait_for_timeout(300)
-    yb, rb = yes.bounding_box(), row.bounding_box()
     for code in ("need_it", "worth_price", "treat_yourself"):
         b = page.get_by_test_id(f"reason-{code}").bounding_box()
-        assert b["x"] + b["width"] <= yb["x"], (code, "not beside ✓")
-        assert rb["y"] - 1 <= b["y"] and b["y"] + b["height"] <= rb["y"] + rb["height"] + 1, (code, "not in the row")
+        assert abs((b["x"] + b["width"]) - (vw - 12)) <= 2, (code, "not on the right edge", b)
+        assert 0 <= b["y"] and b["y"] + b["height"] <= vh, (code, "out of view")
     page.get_by_test_id("reason-worth_price").click()
     page.wait_for_url(re.compile(r"/$"))
 

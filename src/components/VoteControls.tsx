@@ -1,10 +1,10 @@
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { timeLeft, verdictText } from '../lib/format';
 import { useT, type Key } from '../lib/i18n';
 import { REASONS, type ReasonCount, type VoteReason } from '../lib/reasons';
-import { M, R, T } from '../lib/theme';
+import { E, M, R, T } from '../lib/theme';
 import { track } from '../lib/track';
 import type { FeedItem, Verdict } from '../lib/types';
 import { Check, X } from './Icon';
@@ -76,42 +76,58 @@ export function RoundVote({
 }
 
 /**
- * The arzi page's reasons, in the vote row itself (2 Dec, Arpit: no scrolling down to them). Tap ✕: the
- * row becomes ✕ + Skip it's reasons beside it; tap ✓: Buy it's reasons + ✓. A tap on a reason votes; a
- * second tap on ✕ / ✓ puts the row back.
+ * The arzi page's reasons, like the deck's (2 Dec, Arpit): tap ✕ / ✓ and that side's reasons slide in
+ * from that edge of the screen, stacked just above the vote row (below it if there's no room above), over
+ * a light shade, so the button you tapped stays visible. Always in view, nothing to scroll to. A tap on one
+ * votes; a tap anywhere else closes them.
  */
-function SideReasons({ side, onPick }: { side: Side; onPick: (code: VoteReason) => void }) {
+function EdgeReasons({ side, anchor, onPick, onClose }: { side: Side; anchor: { top: number; bottom: number } | null; onPick: (code: VoteReason) => void; onClose: () => void }) {
   const { t } = useT();
+  const { width, height } = useWindowDimensions();
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(a, { toValue: 1, duration: 200, useNativeDriver: false }).start();
+    Animated.timing(a, { toValue: 1, duration: 180, useNativeDriver: false }).start();
   }, [a]);
   const yes = side === 'right';
   const color = yes ? M.yes : M.no;
+  const codes = REASONS[yes ? 'approve' : 'reject'];
+  const W = Math.min(260, width - 24);
+  const STEP = 54; // pill 44 + gap 10
+  const room = (anchor?.top ?? height * 0.6) - 70; // below the header
+  const up = room >= codes.length * STEP;
+  // Top of pill i: stacked upward ending just above the row, or downward starting just below it.
+  const top = (i: number) =>
+    up ? (anchor?.top ?? height * 0.6) - 10 - (codes.length - i) * STEP + 10 : (anchor?.bottom ?? height * 0.4) + 10 + i * STEP;
   return (
-    <Animated.View
-      testID="deck-why"
-      style={[
-        s.grid,
-        { justifyContent: yes ? 'flex-end' : 'flex-start', opacity: a, transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [yes ? 24 : -24, 0] }) }] },
-      ]}
-    >
-      {REASONS[yes ? 'approve' : 'reject'].map((code) => (
-        <Pressable
-          key={code}
-          onPress={() => onPick(code)}
-          accessibilityRole="button"
-          testID={`reason-${code}`}
-          style={({ pressed }) => [s.pill, { borderColor: color }, pressed ? { backgroundColor: color } : null]}
-        >
-          {({ pressed }) => (
-            <Text style={[s.pillT, { color: pressed ? '#FFFFFF' : yes ? M.onYesContainer : M.onNoContainer }]} numberOfLines={2}>
-              {t(`reason.${code}` as Key)}
-            </Text>
-          )}
-        </Pressable>
-      ))}
-    </Animated.View>
+    <Modal transparent visible animationType="none" onRequestClose={onClose}>
+      <Pressable style={s.shade} onPress={onClose} accessibilityLabel={t('deck.close')} testID="reasons-close" />
+      <Animated.View
+        testID="deck-why"
+        pointerEvents="box-none"
+        style={[StyleSheet.absoluteFill, { opacity: a, transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [yes ? 40 : -40, 0] }) }] }]}
+      >
+        {codes.map((code, i) => (
+          <View
+            key={code}
+            pointerEvents="box-none"
+            style={[s.slot, { width: W, left: yes ? width - W - 12 : 12, top: top(i), alignItems: yes ? 'flex-end' : 'flex-start' }]}
+          >
+            <Pressable
+              onPress={() => onPick(code)}
+              accessibilityRole="button"
+              testID={`reason-${code}`}
+              style={({ pressed }) => [s.pill, { borderColor: color }, pressed ? { backgroundColor: color } : null]}
+            >
+              {({ pressed }) => (
+                <Text style={[s.pillT, { color: pressed ? '#FFFFFF' : yes ? M.onYesContainer : M.onNoContainer }]} numberOfLines={1}>
+                  {t(`reason.${code}` as Key)}
+                </Text>
+              )}
+            </Pressable>
+          </View>
+        ))}
+      </Animated.View>
+    </Modal>
   );
 }
 
@@ -135,11 +151,14 @@ export function VotePanel({
 }) {
   const { t } = useT();
   const [picking, setPicking] = useState<Side | null>(null);
+  const row = useRef<React.ComponentRef<typeof View>>(null);
+  const [anchor, setAnchor] = useState<{ top: number; bottom: number } | null>(null);
   const left = timeLeft(r.closes_at, t);
   const mine = !!meId && r.user_id === meId;
   const canVote = !!left; // the asker too (2 Dec): their vote counts like anyone's
   const pick = (side: Side) => {
     if (picking !== side) track('vote_open', { side: side === 'right' ? 'yes' : 'no' });
+    row.current?.measureInWindow((_x: number, y: number, _w: number, h: number) => setAnchor({ top: y, bottom: y + h }));
     setPicking((p) => (p === side ? null : side));
   };
   // A closed arzi: the result.
@@ -156,26 +175,23 @@ export function VotePanel({
   // The asker also sees the result and time left (they always have).
   return (
     <View style={{ gap: 12 }}>
-      <View style={s.trio} testID="vote-row">
-        {picking === 'right' ? null : (
-          <RoundVote side="left" size={60} label chosen={r.my_vote === 'reject' || picking === 'left'} onPress={() => pick('left')} testID="vote-no" />
-        )}
-        {picking ? (
-          <SideReasons
-            key={picking}
-            side={picking}
-            onPick={(code) => {
-              setPicking(null);
-              onVote(r.id, picking === 'right' ? 'approve' : 'reject', code);
-            }}
-          />
-        ) : (
-          <View style={s.mid}>{share}</View>
-        )}
-        {picking === 'left' ? null : (
-          <RoundVote side="right" size={60} label chosen={r.my_vote === 'approve' || picking === 'right'} onPress={() => pick('right')} testID="vote-yes" />
-        )}
+      <View ref={row} style={s.trio} testID="vote-row">
+        <RoundVote side="left" size={60} label chosen={r.my_vote === 'reject' || picking === 'left'} onPress={() => pick('left')} testID="vote-no" />
+        <View style={s.mid}>{share}</View>
+        <RoundVote side="right" size={60} label chosen={r.my_vote === 'approve' || picking === 'right'} onPress={() => pick('right')} testID="vote-yes" />
       </View>
+      {picking ? (
+        <EdgeReasons
+          key={picking}
+          side={picking}
+          anchor={anchor}
+          onClose={() => setPicking(null)}
+          onPick={(code) => {
+            setPicking(null);
+            onVote(r.id, picking === 'right' ? 'approve' : 'reject', code);
+          }}
+        />
+      ) : null}
       {r.my_vote || mine ? <VoteResults r={r} meId={meId} reasons={reasons} /> : null}
       {/* The asker keeps seeing how long voting stays open. */}
       {mine ? <Text style={s.when}>{left}</Text> : null}
@@ -193,7 +209,9 @@ const s = StyleSheet.create({
   round: { borderRadius: R.full, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 3px 8px rgba(35,26,22,0.25)' },
   label: { ...T.labelLarge, fontWeight: '700' },
   light: { borderWidth: 1, borderColor: M.outlineVariant, boxShadow: '0px 4px 12px rgba(35,26,22,0.14)' },
-  grid: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { width: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 44, borderRadius: R.lg, borderWidth: 2, backgroundColor: M.surfaceContainerLowest, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 4, boxShadow: '0px 2px 6px rgba(50,30,15,0.12)' },
-  pillT: { ...T.labelLarge, fontSize: 13, lineHeight: 17, fontWeight: '700', textAlign: 'center' },
+  // The deck rail's pills (SwipeCard), placed on the screen's edge.
+  shade: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(35,26,22,0.28)' },
+  slot: { position: 'absolute', height: 44, justifyContent: 'center' },
+  pill: { height: 44, maxWidth: '100%', borderRadius: R.full, borderWidth: 2, backgroundColor: M.surfaceContainerLowest, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, ...E[2] },
+  pillT: { ...T.labelLarge, fontWeight: '700' },
 });
