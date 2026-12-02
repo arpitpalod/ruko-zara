@@ -1016,3 +1016,50 @@ def test_arzi_page_is_just_the_arzi(page):
     page.go_back()
     open_profile(page, "Results")
     assert "Gadgets ·" not in page.get_by_test_id("mine-page").inner_text()
+
+
+def test_asker_can_vote_on_their_own_arzi(page):
+    """2 Dec, Arpit: askers can vote on their own arzi, in the deck and on its page; it counts like
+    anyone's vote (he chose "count it")."""
+    open_app(page, "English")
+    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Test blender for smoothies")
+    page.get_by_placeholder("e.g. 8999").fill("2499")
+    page.get_by_placeholder("Need or want? What happened to the old one?").fill("Old one broke, I make smoothies daily")
+    page.get_by_text("Send request", exact=True).click()
+    _verify_email(page)
+    page.wait_for_url(re.compile(r"/request/"))
+    # Their own arzi page: the same ✕ [WhatsApp] ✓ row as everyone, plus the result they always see.
+    page.get_by_test_id("vote-row").wait_for()
+    page.get_by_test_id("vote-yes").click()
+    page.get_by_test_id("reason-need_it").click()
+    page.wait_for_url(re.compile(r"/$"))  # back to the deck, like any vote on an arzi page
+    open_profile(page, "My requests")  # (a reload would reset the demo)
+    mine = page.get_by_test_id("mine-page")
+    mine.get_by_text("Test blender for smoothies").first.wait_for()
+    mine.get_by_text("100% say buy it").first.wait_for()  # their vote counted
+    # And in the deck: a new arzi of their own shows up there too.
+    page.get_by_text("New request", exact=True).first.click()
+    page.wait_for_timeout(800)  # the form clears itself after the last post; don't type into it before that
+    page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Own deck test kettle")
+    page.get_by_placeholder("e.g. 8999").fill("1999")
+    page.get_by_placeholder("Need or want? What happened to the old one?").fill("Old kettle leaks from the bottom now")
+    page.get_by_text("Send request", exact=True).click()  # already verified: posts straight away
+    page.wait_for_url(re.compile(r"/request/"))
+    page.go_back()  # to New request
+    page.get_by_text("Feed", exact=True).first.click()
+    skip_decide(page)
+    card = page.get_by_test_id("deck-card")
+    seen = False
+    for _ in range(20):  # skips arzi and the "Your turn" card
+        if card.count() and "Own deck test kettle" in card.inner_text():
+            seen = True
+            break
+        if page.get_by_test_id("deck-done").count():
+            break
+        if page.get_by_test_id("deck-turn").count():
+            page.get_by_test_id("deck-turn").get_by_text("Not now", exact=True).click()
+            page.wait_for_timeout(450)
+            continue
+        deck_vote(page, "no")
+    assert seen, "own arzi not in the deck"

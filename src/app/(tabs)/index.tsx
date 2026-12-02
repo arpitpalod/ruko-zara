@@ -51,7 +51,7 @@ export default function Home() {
       // Admins: hidden arzi and banned people's arzi live on their own page, not here.
       const keep = (rows: FeedItem[]) => (user.isAdmin ? rows.filter((r) => !r.hidden && !bannedSet.has(r.user_id)) : rows);
       // Your own arzi live in My requests.
-      setOpen(keep(o).filter((r) => !user.id || r.user_id !== user.id));
+      setOpen(keep(o)); // your own arzi included (2 Dec): you can vote on them
       setVersion((n) => n + 1);
       learn(keep(o));
     } catch (e: any) {

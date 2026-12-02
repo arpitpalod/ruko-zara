@@ -257,7 +257,7 @@ export const mockApi: Api = {
 
   async vote(id, v, reason) {
     const r = rows.find((x) => x.id === id);
-    if (!r || r.user_id === ME.id) throw new Error('Apni arzi pe vote nahi kar sakte');
+    if (!r) throw new Error('Arzi nahi mili'); // your own arzi too (2 Dec)
     if (new Date(r.closes_at).getTime() < Date.now()) throw new Error('Voting band ho gayi');
     if (!ME.email && !votes.get(id)?.has(ME.id) && (await this.guestVotesLeft()) === 0) throw new Error('GUEST_VOTE_LIMIT');
     if (reason && !REASONS[v].includes(reason)) throw new Error('Wrong reason for this vote');

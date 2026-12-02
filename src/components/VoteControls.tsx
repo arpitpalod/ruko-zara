@@ -132,12 +132,13 @@ export function VotePanel({
   const { t } = useT();
   const [picking, setPicking] = useState<Side | null>(null);
   const left = timeLeft(r.closes_at, t);
-  const canVote = !(!!meId && r.user_id === meId) && !!left;
+  const mine = !!meId && r.user_id === meId;
+  const canVote = !!left; // the asker too (2 Dec): their vote counts like anyone's
   const pick = (side: Side) => {
     if (picking !== side) track('vote_open', { side: side === 'right' ? 'yes' : 'no' });
     setPicking((p) => (p === side ? null : side));
   };
-  // The asker, a closed arzi: the result and the time left, as before.
+  // A closed arzi: the result.
   if (!canVote)
     return (
       <View style={s.panel}>
@@ -148,6 +149,7 @@ export function VotePanel({
       </View>
     );
   // A voter: ✕ [WhatsApp] ✓, nothing else until they vote (2 Dec, Arpit: no vote count, no time left).
+  // The asker also sees the result and time left (they always have).
   return (
     <View style={{ gap: 12 }}>
       <View style={s.trio} testID="vote-row">
@@ -165,7 +167,9 @@ export function VotePanel({
           }}
         />
       ) : null}
-      {r.my_vote ? <VoteResults r={r} meId={meId} reasons={reasons} /> : null}
+      {r.my_vote || mine ? <VoteResults r={r} meId={meId} reasons={reasons} /> : null}
+      {/* The asker keeps seeing how long voting stays open. */}
+      {mine ? <Text style={s.when}>{left}</Text> : null}
     </View>
   );
 }

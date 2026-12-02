@@ -49,7 +49,7 @@ export function RequestCard({ r: real, meId, onVote, onPress, full, authorBanned
     : real;
   const left = timeLeft(r.closes_at, t);
   const mine = !!meId && r.user_id === meId;
-  const canVote = !mine && !!left && !!onVote;
+  const canVote = !!left && !!onVote; // your own arzi too (2 Dec)
   const footer = [left ?? verdictText(r, t), r.comment_count > 0 ? t('card.comments', { n: r.comment_count }) : null]
     .filter(Boolean)
     .join(' · ');

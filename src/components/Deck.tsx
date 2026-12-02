@@ -103,7 +103,8 @@ export function Deck({
     if (!rows) return;
     const t0 = Date.now();
     const score = new Map(rows.map((r) => [r.id, trendScore(r, t0)]));
-    const todo = rows.filter((r) => !r.my_vote && !r.hidden && r.user_id !== meId && Date.parse(r.closes_at) > t0);
+    // Your own arzi too (2 Dec, Arpit: askers can vote on their own; it counts like any vote).
+    const todo = rows.filter((r) => !r.my_vote && !r.hidden && Date.parse(r.closes_at) > t0);
     const [mine, rest] = splitByInterest(byScore(todo, score), picked);
     const fresh = [...mine, ...rest];
     const cur = now.current;

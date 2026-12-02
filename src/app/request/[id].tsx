@@ -187,8 +187,9 @@ export default function RequestDetail() {
         <Button label={t('next.more')} size="lg" block onPress={toFeed} />
       </ScrollView>
     );
-  // A voter gets ✕ [WhatsApp] ✓ in one row (2 Dec); the asker and closed arzi keep WhatsApp on its own.
-  const voteRow = !own(r.user_id) && !!timeLeft(r.closes_at, t);
+  // Open arzi: ✕ [WhatsApp] ✓ in one row (2 Dec), for the asker too (they can vote on their own);
+  // closed arzi keep WhatsApp on its own.
+  const voteRow = !!timeLeft(r.closes_at, t);
   const shareBtn = (
     <Button
       label={t(voteRow ? 'share.row' : 'share.button')}

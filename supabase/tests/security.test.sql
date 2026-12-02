@@ -166,9 +166,12 @@ select lives_ok(format($$insert into public.requests (user_id, item, price_inr, 
 select lives_ok($$insert into public.comments (request_id, user_id, body)
   values ('00000000-0000-0000-0001-000000000001', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Le lo, worth it')$$,
   'verified user can comment');
-select throws_ok($$insert into public.votes (request_id, user_id, verdict)
+-- 2 Dec: askers may vote on their own arzi, and it counts like any vote (was: refused).
+select lives_ok($$insert into public.votes (request_id, user_id, verdict)
   select id, 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'approve' from public.requests
-  where user_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' limit 1$$, '42501', null, 'nobody can vote on their own arzi');
+  where user_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' and item = 'Gadget'$$, 'the asker can vote on their own arzi');
+select is((select approve_count from public.request_feed where user_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' and item = 'Gadget')::int,
+          1, 'the asker''s own vote counts in the totals');
 select lives_ok($$insert into public.requests (user_id, item, price_inr, category, reason)
   select 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Extra ' || g, 100, 'other', 'Filling up today''s quota'
   from generate_series(1, 3) g$$, 'arzi 3 to 5 of the day are allowed');
