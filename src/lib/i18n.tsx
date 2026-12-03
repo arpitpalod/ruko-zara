@@ -87,7 +87,7 @@ const en = {
   'admin.hiddenBadge': 'Hidden (only admins see this)',
   'admin.hide': 'Hide for everyone',
   'admin.unhide': 'Unhide',
-  'web.android': 'Get the Android app (45 MB) →',
+  'web.android': 'Get the Android app (53 MB) →',
   'web.ios': 'iPhone tip: tap Share → Add to Home Screen to use it like an app',
 
   'time.now': 'now',
@@ -366,7 +366,7 @@ const hi: Dict = {
   'admin.hiddenBadge': 'छिपा हुआ (सिर्फ़ एडमिन को दिखता है)',
   'admin.hide': 'सबसे छिपाएँ',
   'admin.unhide': 'वापस दिखाएँ',
-  'web.android': 'Android ऐप डाउनलोड करें (45 MB) →',
+  'web.android': 'Android ऐप डाउनलोड करें (53 MB) →',
   'web.ios': 'iPhone टिप: Share → Add to Home Screen दबाएँ, ऐप की तरह चलेगा',
 
   'time.now': 'अभी',
@@ -642,7 +642,7 @@ const hinglish: Dict = {
   'admin.hiddenBadge': 'Hidden (sirf admin ko dikhta hai)',
   'admin.hide': 'Sabse chhupao',
   'admin.unhide': 'Wapas dikhao',
-  'web.android': 'Android app download karo (45 MB) →',
+  'web.android': 'Android app download karo (53 MB) →',
   'web.ios': 'iPhone tip: Share → Add to Home Screen dabao, app jaisa chalega',
 
   'time.now': 'abhi',

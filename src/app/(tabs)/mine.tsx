@@ -195,7 +195,7 @@ export default function Mine() {
             <Text style={s.accT}>{t('mine.language')} · भाषा</Text>
             <Segmented options={LANGS.map((l) => ({ value: l.id, label: l.label }))} value={lang} onChange={setLang} />
           </View>
-          <InstallHint />
+          <InstallHint android={user.isAdmin} />
           <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
             <Text style={s.legalLink} onPress={() => openLink(LEGAL.terms)}>{t('legal.terms')}</Text>
             <Text style={s.legalLink} onPress={() => openLink(LEGAL.privacy)}>{t('legal.privacy')}</Text>

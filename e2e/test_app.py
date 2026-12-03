@@ -1229,3 +1229,20 @@ def test_arrow_keys_vote_on_a_computer(page):
     box.fill("abc")
     box.press("ArrowLeft")
     assert "/request/" in page.url and box.input_value() == "abc"
+
+
+def test_android_link_on_the_admins_profile(page):
+    """3 Dec, Arpit (on an iPhone): the Android app link sits on his Profile. Other iPhone visitors keep just
+    the Add-to-Home-Screen tip: the app can't install on an iPhone."""
+    open_app(page, "English")
+    home_ready(page)
+    open_profile(page)
+    page.get_by_text(re.compile("^iPhone tip")).wait_for()
+    assert page.get_by_test_id("android-link").count() == 0, "Android link shown to an ordinary iPhone visitor"
+    page.goto(BASE + "/?admin=1")
+    home_ready(page)
+    open_profile(page)
+    link = page.get_by_test_id("android-link")
+    link.wait_for()
+    assert "Get the Android app (53 MB)" in link.inner_text()
+    page.get_by_text(re.compile("^iPhone tip")).wait_for()
