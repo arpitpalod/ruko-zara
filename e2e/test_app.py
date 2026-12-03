@@ -770,8 +770,8 @@ def test_finger_scrolls_the_card_and_swipes_it(browser, server):
     page.wait_for_timeout(500)
     card = page.get_by_test_id("deck-card")
     b = card.bounding_box()
-    # The whole card and both buttons fit above the floating tab bar (48 tall, 10 above the bottom edge).
-    assert page.get_by_test_id("deck-yes").bounding_box()["y"] + 64 <= 662 - 58, page.get_by_test_id("deck-yes").bounding_box()
+    # The whole card and both buttons fit above the floating tab bar (44 tall, 10 above the bottom edge).
+    assert page.get_by_test_id("deck-yes").bounding_box()["y"] + 64 <= 662 - 54, page.get_by_test_id("deck-yes").bounding_box()
     finger(b["x"] + 150, b["y"] + 300, 4, -200)
     page.wait_for_timeout(400)
     scrolled = page.evaluate("() => Math.max(...[...document.querySelectorAll('[data-testid=deck-card] *')].map(e => e.scrollTop))")

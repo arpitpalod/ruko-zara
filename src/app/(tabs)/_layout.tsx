@@ -42,7 +42,7 @@ export default function TabsLayout() {
           height: TAB_BAR_H,
           paddingTop: 0,
           paddingBottom: 0,
-          paddingHorizontal: 6,
+          paddingHorizontal: 0,
           borderRadius: TAB_BAR_H / 2,
           borderTopWidth: 0,
           backgroundColor: M.surfaceContainerHigh,
