@@ -105,12 +105,13 @@ export function ArziView({
   // Why and Cheaper as short lines. On the deck a tap opens the arzi page (full text there).
   const lines = (toggle = true) => (
     <Pressable onPress={toggle ? tap(() => setOpen((o) => !o)) : undefined} disabled={!toggle} style={{ gap: 4 }} testID="arzi-lines">
-      <Text style={s.line} numberOfLines={open ? undefined : 2}>
+      {/* On the deck the whole text shows (3 Dec, Arpit: "show the full arzi, using scroll"); the card scrolls. */}
+      <Text style={s.line} numberOfLines={toggle && !open ? 2 : undefined}>
         <Text style={s.lineL}>{t('arzi.whyShort')} </Text>
         {r.reason}
       </Text>
       {r.alternative ? (
-        <Text style={s.line} numberOfLines={open ? undefined : 1}>
+        <Text style={s.line} numberOfLines={toggle && !open ? 1 : undefined}>
           <Text style={s.lineL}>{t('arzi.cheaperShort')} </Text>
           {r.alternative}
         </Text>

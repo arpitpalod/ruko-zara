@@ -852,6 +852,18 @@ def test_letting_go_on_a_reason_votes(page):
     assert len(cast) == 2
 
 
+def test_card_with_photo_shows_the_whole_text(page):
+    """3 Dec, Arpit: photo cards show the whole Why and Cheaper too (no "..."); the card scrolls for them."""
+    open_app(page, "English")
+    skip_decide(page)
+    deck_vote(page, "no")  # past Goa to the iPhone arzi (photo)
+    lines = page.get_by_test_id("deck-card").get_by_test_id("arzi-lines")
+    assert lines.inner_text().count("office mein naya le aaye hain") == 1
+    for el in lines.locator("div").all():
+        clamp = el.evaluate("e => getComputedStyle(e).webkitLineClamp")
+        assert clamp in ("none", "", None), clamp
+
+
 def test_card_without_photo_shows_everything(page):
     """2 Dec, Arpit: a card without a photo has the room, so Why and Cheaper are shown in full, in large
     type (the 2-line / 1-line cut is only for cards with a photo)."""
