@@ -2,9 +2,8 @@ import type { ColorValue } from 'react-native';
 import { View } from 'react-native';
 import { M, R } from '../lib/theme';
 import { CirclePlus, House, User } from './Icon';
-import { TAB_BAR_H, TAB_BAR_W } from '../lib/tabSpace';
+import { TAB_HL_H as HL_H, TAB_HL_W as HL_W } from '../lib/tabSpace';
 
-const TAB_ITEM_W = TAB_BAR_W / 3; // the selected pill fills its third of the bar edge to edge
 
 /** The three tab icons. The selected one sits in Material's pill-shaped indicator. */
 export type TabIconName = 'home' | 'new' | 'mine';
@@ -16,8 +15,8 @@ export function TabIcon({ name, focused, color }: { name: TabIconName; focused: 
   return (
     <View
       style={{
-        width: TAB_ITEM_W,
-        height: TAB_BAR_H,
+        width: HL_W,
+        height: HL_H,
         borderRadius: R.full,
         alignItems: 'center',
         justifyContent: 'center',

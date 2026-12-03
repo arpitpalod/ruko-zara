@@ -5,7 +5,7 @@ import { LanguageButton } from '../../components/LanguageButton';
 import { Logo } from '../../components/Logo';
 import { TabIcon, type TabIconName } from '../../components/TabIcon';
 import { useT } from '../../lib/i18n';
-import { TAB_BAR_GAP, TAB_BAR_H, TAB_BAR_W } from '../../lib/tabSpace';
+import { TAB_BAR_GAP, TAB_BAR_H, TAB_BAR_W, TAB_HL_H, TAB_HL_W } from '../../lib/tabSpace';
 import { E, M, T } from '../../lib/theme';
 
 const icon = (name: TabIconName) =>
@@ -42,14 +42,16 @@ export default function TabsLayout() {
           height: TAB_BAR_H,
           paddingTop: 0,
           paddingBottom: 0,
-          paddingHorizontal: 0,
+          paddingHorizontal: 2,
           borderRadius: TAB_BAR_H / 2,
+          overflow: 'hidden', // nothing pokes out of the pill
           borderTopWidth: 0,
           backgroundColor: M.surfaceContainerHigh,
           ...E[3],
         },
-        tabBarItemStyle: { height: TAB_BAR_H, justifyContent: 'center', alignItems: 'center', paddingTop: 0, paddingBottom: 0 },
-        tabBarIconStyle: { marginTop: 0, marginBottom: 0 },
+        // The navigator gives each tab 5 px padding and a 31 x 28 icon box; the highlight needs its own size.
+        tabBarItemStyle: { height: TAB_BAR_H, padding: 0, margin: 0, justifyContent: 'center', alignItems: 'center' },
+        tabBarIconStyle: { width: TAB_HL_W, height: TAB_HL_H, marginTop: 0, marginBottom: 0 },
         tabBarLabelStyle: { ...T.labelMedium, marginTop: 2 },
         sceneStyle: { backgroundColor: M.surface },
         headerRight: () => <LanguageButton />,
