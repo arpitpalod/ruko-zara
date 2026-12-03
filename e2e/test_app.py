@@ -1250,7 +1250,7 @@ def test_android_link_on_the_admins_profile(page):
 
 def test_card_without_photo_fills_the_card(page):
     """4 Dec, Arpit (Android photo: empty space at the bottom): on a card without a photo, Why and Cheaper grow
-    until the card is full; never past it."""
+    to the largest of three fixed sizes (normal, 1.25×, 1.5×) that still fits the card."""
     open_app(page, "English")
     skip_decide(page)
     card = page.get_by_test_id("deck-card")
@@ -1260,6 +1260,5 @@ def test_card_without_photo_fills_the_card(page):
     fb = card.get_by_test_id("arzi-full").bounding_box()
     end, bottom = fb["y"] + fb["height"], cb["y"] + cb["height"]
     assert end <= bottom, "the text pushed the card past its bottom"
-    assert bottom - end < 0.12 * cb["height"], f"still {bottom - end:.0f}px empty at the bottom of the card"
     size = page.evaluate("() => parseFloat(getComputedStyle([...document.querySelectorAll('[data-testid=arzi-full] div')].find(d => d.textContent.startsWith('5 saal se plan'))).fontSize)")
-    assert size > 17, f"text didn't grow ({size}px)"
+    assert size in (17 * 1.25, 17 * 1.5), f"text isn't one of the fixed sizes ({size}px)"

@@ -243,27 +243,28 @@ function Block({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * Deck cards without a photo (4 Dec, Arpit, from an Android photo: "empty space at the bottom"): Why and
- * Cheaper grow, up to 1.6×, until the card is full. Found by halving in a few quick passes while the card is
- * hidden (it's usually still behind the top card); never more than 0.6 s hidden. A card that's full at
- * normal size stays as it is and scrolls.
+ * Cheaper grow until the card is full, in three fixed sizes only (Arpit: normal, 1.25×, 1.5×), so cards
+ * don't look randomly different. Tried largest first while the card is hidden (it's usually still behind
+ * the top card); never more than 0.6 s hidden. A card that's full at normal size stays as it is and scrolls.
  */
-const FIT_MAX = 1.6;
+const FIT_STEPS = [1.5, 1.25, 1];
 function useFitText(on: boolean, room: number, id: string) {
-  const fresh = () => ({ id, lo: 1, hi: FIT_MAX, k: 1, n: 0, done: !on });
-  const st = useRef(fresh());
-  const [k, setK] = useState(1);
+  const st = useRef({ id, i: 0, done: !on });
+  const [k, setK] = useState(on ? FIT_STEPS[0] : 1);
   const [shown, setShown] = useState(!on);
   const roomNow = useRef(room);
   roomNow.current = room;
   useEffect(() => {
     if (!on) return;
     if (st.current.id !== id) {
-      st.current = fresh();
-      setK(1);
+      st.current = { id, i: 0, done: false };
+      setK(FIT_STEPS[0]);
       setShown(false);
     }
     const t = setTimeout(() => {
-      st.current.done = true;
+      if (st.current.done) return;
+      st.current.done = true; // never stay hidden: fall back to normal size
+      setK(1);
       setShown(true);
     }, 600);
     return () => clearTimeout(t);
@@ -272,19 +273,13 @@ function useFitText(on: boolean, room: number, id: string) {
   const onLayout = (e: LayoutChangeEvent) => {
     const c = st.current;
     if (c.done) return;
-    const fits = e.nativeEvent.layout.height <= roomNow.current;
-    if (fits) c.lo = c.k;
-    else c.hi = c.k;
-    c.n += 1;
-    if ((c.k === 1 && !fits) || c.hi - c.lo < 0.03 || c.n >= 8) {
+    if (e.nativeEvent.layout.height <= roomNow.current || c.i >= FIT_STEPS.length - 1) {
       c.done = true;
-      c.k = c.lo;
-      setK(c.lo);
       setShown(true);
       return;
     }
-    c.k = (c.lo + c.hi) / 2;
-    setK(c.k);
+    c.i += 1;
+    setK(FIT_STEPS[c.i]);
   };
   return { k: on ? k : 1, shown: on ? shown : true, onLayout: on ? onLayout : undefined };
 }
