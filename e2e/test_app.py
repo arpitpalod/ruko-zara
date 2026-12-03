@@ -1187,3 +1187,27 @@ def test_dark_and_light_switch(page):
     page.locator('[data-testid="theme-toggle"] >> visible=true').first.wait_for()
     assert not page.evaluate("document.documentElement.classList.contains('dark')")
     assert page.evaluate(bg) != "rgb(20, 17, 16)"
+
+
+def test_arrow_keys_vote_on_a_computer(page):
+    """3 Dec, Arpit: on a laptop, ← and → move the card like ✕ and ✓ (Skip it / Buy it). Not while typing."""
+    open_app(page, "English")
+    skip_decide(page)
+    card = page.get_by_test_id("deck-card")
+    card.get_by_text("Goa trip with college friends").wait_for()
+    page.keyboard.press("ArrowRight")
+    card.get_by_text("Goa trip with college friends").wait_for(state="detached")
+    first_next = card.inner_text()
+    page.keyboard.press("ArrowLeft")
+    page.wait_for_timeout(700)
+    assert card.inner_text() != first_next, "← didn't move the card"
+    page.evaluate("async () => { await window.__rzFlush(); await window.__rzFlush(); }")
+    sides = [e["p"].get("side") for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+    assert sides[-2:] == ["yes", "no"], sides
+    # Typing somewhere (the opinion box on an arzi page) never votes.
+    page.get_by_test_id("deck-opinions").click()
+    page.wait_for_url(re.compile(r"/request/"))
+    box = page.get_by_test_id("comment-input")
+    box.fill("abc")
+    box.press("ArrowLeft")
+    assert "/request/" in page.url and box.input_value() == "abc"

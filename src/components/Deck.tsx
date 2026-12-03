@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { api } from '../lib/api';
 import { friendly, isGuestLimit } from '../lib/errors';
 import { applyVote } from '../lib/format';
@@ -85,6 +85,24 @@ export function Deck({
   // never deals while a reason is being picked.
   const now = useRef({ deck, at });
   now.current = { deck, at };
+  // On a computer (3 Dec, Arpit): ← and → do what ✕ and ✓ do, while those buttons are showing. Not while
+  // typing, not with a modifier key, and a held-down key counts once.
+  const arrows = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+      const onKey = (e: KeyboardEvent) => {
+        if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const el = document.activeElement as HTMLElement | null;
+        if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+        if (!arrows.current) return;
+        e.preventDefault();
+        ctl.current?.swipe(e.key === 'ArrowRight' ? 'right' : 'left');
+      };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
+    }, []),
+  );
   // Back from voting on an arzi page: move past it and say how that vote compares.
   useFocusEffect(
     useCallback(() => {
@@ -285,6 +303,7 @@ export function Deck({
     );
 
   const showRound = !!slot && !decide && slot.kind === 'arzi' && !!stageH;
+  arrows.current = showRound;
   return (
     <View style={s.wrap}>
       {err ? <Text style={s.err}>{err}</Text> : null}
