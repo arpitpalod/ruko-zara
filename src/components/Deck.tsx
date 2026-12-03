@@ -9,7 +9,7 @@ import { splitByInterest } from '../lib/interests';
 import { byScore, trendScore } from '../lib/rank';
 import { REASONS, type VoteReason } from '../lib/reasons';
 import { openLogin } from '../lib/session';
-import { M, T } from '../lib/theme';
+import { M, R, T } from '../lib/theme';
 import { takeDeckNote } from '../lib/deckNote';
 import { holdKeyboard } from '../lib/keepKeyboard';
 import { track, trackOnce } from '../lib/track';
@@ -305,14 +305,15 @@ export function Deck({
           {top}
         </View>
         {revote?.i === at && slot?.kind === 'arzi' && !decide ? (
-          <View style={s.toast} pointerEvents="none">
-            <Text style={s.toastT} testID="deck-you-said" numberOfLines={1}>
+          // At the card's foot, inside its width (3 Dec: one long line ran off both sides and hid the title).
+          <View style={[s.toast, stageH ? { bottom: stageH - cardH + 10 } : { top: 10 }]} pointerEvents="none">
+            <Text style={s.toastT} testID="deck-you-said" numberOfLines={2}>
               {t('deck.youSaid', {
                 side: t(revote.v === 'approve' ? 'card.yes' : 'card.no') + (revote.reason ? ` · ${t(`reason.${revote.reason}` as Key)}` : ''),
               })}
             </Text>
             {slot.kind === 'arzi' && splitText(slot.r, revote.v) ? (
-              <Text style={s.toastSub} testID="deck-split" numberOfLines={1}>
+              <Text style={s.toastSub} testID="deck-split" numberOfLines={2}>
                 {splitText(slot.r, revote.v)}
               </Text>
             ) : null}
@@ -407,7 +408,7 @@ const s = StyleSheet.create({
   round: { position: 'absolute', left: 0, right: 0, height: BTN, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 },
   hidden: { opacity: 0 },
   small: { width: 46, height: 46, borderRadius: 23, backgroundColor: M.surfaceContainerLowest, borderWidth: 1, borderColor: M.outlineVariant, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 3px 10px rgba(35,26,22,0.12)' },
-  toast: { position: 'absolute', top: 10, alignSelf: 'center', backgroundColor: M.inverseSurface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, zIndex: 5 },
+  toast: { position: 'absolute', left: 28, right: 28, backgroundColor: M.inverseSurface, borderRadius: R.lg, paddingHorizontal: 14, paddingVertical: 8, zIndex: 5 },
   toastT: { ...T.labelLarge, color: M.inverseOnSurface, textAlign: 'center' },
   toastSub: { ...T.bodySmall, color: M.inverseOnSurface, opacity: 0.85, textAlign: 'center' },
   pair: { flexDirection: 'row', gap: 12, marginTop: 8 },

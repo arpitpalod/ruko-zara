@@ -264,6 +264,11 @@ def test_voting_on_the_arzi_page_returns_to_the_deck(page):
     assert "Goa trip with college friends" not in page.get_by_test_id("deck-card").inner_text()
     page.get_by_test_id("deck-back").click()  # and Back brings it back, with that vote
     page.get_by_test_id("deck-you-said").get_by_text("You said Buy it · You need it. Swipe to change").wait_for()
+    # 3 Dec: the banner stays inside the card (it used to run off both sides) and off the title.
+    page.wait_for_timeout(700)  # the card slides back in first
+    said, card = page.get_by_test_id("deck-you-said").bounding_box(), page.get_by_test_id("deck-card").bounding_box()
+    assert card["x"] <= said["x"] and said["x"] + said["width"] <= card["x"] + card["width"], (said, card)
+    assert said["y"] > card["y"] + card["height"] / 2, "banner covers the top of the card"
 
 
 def test_reasons_in_hinglish(page):
