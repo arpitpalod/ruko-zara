@@ -17,7 +17,7 @@ import type { Comment, FeedItem, Outcome, Verdict } from '../lib/types';
 import { ArziView } from './ArziView';
 import { DecideCard } from './FeedNudges';
 import { CirclePlus, MessageCircle, Undo2, type LucideIcon } from './Icon';
-import { cardStyle, SwipeCard, type SwipeControl, type SwipeSide } from './SwipeCard';
+import { cardStyle, SwipeCard, type SwipeControl, type SwipeKey, type SwipeSide } from './SwipeCard';
 import { Button } from './ui';
 import { RoundVote } from './VoteControls';
 
@@ -85,19 +85,21 @@ export function Deck({
   // never deals while a reason is being picked.
   const now = useRef({ deck, at });
   now.current = { deck, at };
-  // On a computer (3 Dec, Arpit): ← and → do what ✕ and ✓ do, while those buttons are showing. Not while
-  // typing, not with a modifier key, and a held-down key counts once.
+  // On a computer (3 Dec, Arpit): the arrow keys play the deck, reasons included. ← / → leans the card and
+  // shows that side's reasons, ↓ / ↑ pick one, the same arrow again (or Enter) votes, the other arrow or Esc
+  // puts it back. Only while ✕ / ✓ are showing; not while typing, not with a modifier key, no key repeat.
   const arrows = useRef(false);
   useFocusEffect(
     useCallback(() => {
       if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+      const KEYS: Record<string, SwipeKey> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'enter', Escape: 'escape' };
       const onKey = (e: KeyboardEvent) => {
-        if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const k = KEYS[e.key];
+        if (!k || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
         const el = document.activeElement as HTMLElement | null;
         if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
         if (!arrows.current) return;
-        e.preventDefault();
-        ctl.current?.swipe(e.key === 'ArrowRight' ? 'right' : 'left');
+        if (ctl.current?.key?.(k)) e.preventDefault();
       };
       window.addEventListener('keydown', onKey);
       return () => window.removeEventListener('keydown', onKey);

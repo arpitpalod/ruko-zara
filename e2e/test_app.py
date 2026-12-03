@@ -1190,20 +1190,38 @@ def test_dark_and_light_switch(page):
 
 
 def test_arrow_keys_vote_on_a_computer(page):
-    """3 Dec, Arpit: on a laptop, ← and → move the card like ✕ and ✓ (Skip it / Buy it). Not while typing."""
+    """3 Dec, Arpit: on a laptop the arrow keys play the deck, reasons too. → leans the card and shows Buy
+    it's reasons, ↓ / ↑ pick one, → again votes with it; Esc or the other arrow puts the card back; ← ←
+    votes Skip it with no reason. Not while typing."""
     open_app(page, "English")
     skip_decide(page)
     card = page.get_by_test_id("deck-card")
     card.get_by_text("Goa trip with college friends").wait_for()
     page.keyboard.press("ArrowRight")
+    page.get_by_text("Worth the price", exact=True).wait_for()  # Buy it's reasons are out, nothing voted yet
+    assert page.get_by_test_id("reason-locked").count() == 0
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowDown")
+    assert page.get_by_test_id("reason-locked").inner_text().strip().endswith("Worth the price")
+    page.keyboard.press("ArrowUp")
+    assert page.get_by_test_id("reason-locked").inner_text().strip().endswith("You need it")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowRight")  # votes, with "Worth the price"
     card.get_by_text("Goa trip with college friends").wait_for(state="detached")
-    first_next = card.inner_text()
+    page.wait_for_timeout(500)
+    nxt = card.inner_text()
     page.keyboard.press("ArrowLeft")
+    page.get_by_text("Wait for a sale", exact=True).wait_for()
+    page.keyboard.press("Escape")  # back to the middle, nothing voted
+    page.wait_for_timeout(500)
+    assert card.inner_text() == nxt and page.get_by_text("Wait for a sale", exact=True).count() == 0
+    page.keyboard.press("ArrowLeft")
+    page.keyboard.press("ArrowLeft")  # Skip it, no reason
     page.wait_for_timeout(700)
-    assert card.inner_text() != first_next, "← didn't move the card"
+    assert card.inner_text() != nxt, "← ← didn't vote"
     page.evaluate("async () => { await window.__rzFlush(); await window.__rzFlush(); }")
-    sides = [e["p"].get("side") for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
-    assert sides[-2:] == ["yes", "no"], sides
+    cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+    assert [(c.get("side"), c.get("reason")) for c in cast[-2:]] == [("yes", "worth_price"), ("no", None)], cast[-2:]
     # Typing somewhere (the opinion box on an arzi page) never votes.
     page.get_by_test_id("deck-opinions").click()
     page.wait_for_url(re.compile(r"/request/"))

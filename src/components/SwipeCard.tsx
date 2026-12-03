@@ -23,7 +23,12 @@ export type SwipeSide = 'right' | 'left';
 const JustDragged = createContext<() => boolean>(() => false);
 export const useJustDragged = () => useContext(JustDragged);
 
-export type SwipeControl = { swipe: (side: SwipeSide) => void };
+export type SwipeKey = 'left' | 'right' | 'up' | 'down' | 'enter' | 'escape';
+export type SwipeControl = {
+  swipe: (side: SwipeSide) => void;
+  /** Keyboard (3 Dec, Arpit): returns true when the key did something. */
+  key?: (k: SwipeKey) => boolean;
+};
 type Pick = { side: SwipeSide; idx: number };
 const HOLD_MS = 330;
 
@@ -135,12 +140,58 @@ export function SwipeCard({
       useNativeDriver: false,
     }).start(() => cb.current.onGone?.(side));
   };
+  // Keyboard (3 Dec, Arpit: "arrow keys to pick the reason too"): ← / → leans the card that way and shows
+  // that side's reasons; ↓ / ↑ move through them (↑ past the first: no reason); the same arrow again or
+  // Enter votes; the other arrow or Esc puts the card back.
+  const peek = (side: SwipeSide) => {
+    box.current?.measureInWindow((x: number, y: number, bw: number, bh: number) => {
+      frame.current = { x, y, w: bw, h: bh };
+      bandNow.current = bandOf(frame.current);
+      setBand(bandNow.current);
+    });
+    picked.current = null;
+    hover.current = null;
+    shown.current = side;
+    fill.setValue(1);
+    setPick({ side, idx: -1, hover: null });
+    Animated.spring(pos, { toValue: { x: (side === 'right' ? 1 : -1) * far * 0.6, y: 0 }, friction: 8, tension: 70, useNativeDriver: false }).start();
+  };
+  const key = (k: SwipeKey): boolean => {
+    if (gone.current) return false;
+    const open = shown.current;
+    const rs = cb.current.reasons;
+    if (!open) {
+      if (k !== 'left' && k !== 'right') return false;
+      if (!rs) {
+        decide(k);
+        return true;
+      }
+      peek(k);
+      return true;
+    }
+    if (k === 'enter' || k === open) {
+      decide(open);
+      return true;
+    }
+    if (k === 'escape' || k === 'left' || k === 'right') {
+      spring();
+      return true;
+    }
+    const n = rs ? rs[open].length : 0;
+    const cur = picked.current?.side === open ? picked.current.idx : -1;
+    const next = k === 'down' ? Math.min(n - 1, cur + 1) : Math.max(-1, cur - 1);
+    picked.current = next < 0 ? null : { side: open, idx: next };
+    hover.current = next < 0 ? null : { side: open, idx: next };
+    setPick({ side: open, idx: next, hover: next < 0 ? null : next });
+    return true;
+  };
   if (ctl)
     ctl.current = {
       swipe: (side) => {
         buzz();
         decide(side);
       },
+      key,
     };
 
   // Where the reasons go, measured from the card's top: the whole card on the deck; on a tall card, the part
