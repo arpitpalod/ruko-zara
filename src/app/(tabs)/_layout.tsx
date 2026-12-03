@@ -1,11 +1,11 @@
 import { Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
+import { useWindowDimensions, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LanguageButton } from '../../components/LanguageButton';
 import { Logo } from '../../components/Logo';
 import { TabIcon, type TabIconName } from '../../components/TabIcon';
 import { useT } from '../../lib/i18n';
-import { TAB_BAR_GAP, TAB_BAR_H } from '../../lib/tabSpace';
+import { TAB_BAR_GAP, TAB_BAR_H, TAB_BAR_W } from '../../lib/tabSpace';
 import { E, M, T } from '../../lib/theme';
 
 const icon = (name: TabIconName) =>
@@ -17,8 +17,13 @@ const icon = (name: TabIconName) =>
 export default function TabsLayout() {
   const { t } = useT();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // Only as wide as its three icons (3 Dec, Arpit: no empty, unclickable bar), centred.
+  const barW = Math.min(TAB_BAR_W, width - 32);
   return (
     <Tabs
+      // The phone's bottom inset is already in the bar's distance from the edge; none inside it.
+      safeAreaInsets={{ bottom: 0 }}
       screenOptions={{
         tabBarActiveTintColor: M.onSurface,
         tabBarInactiveTintColor: M.onSurfaceVariant,
@@ -31,18 +36,20 @@ export default function TabsLayout() {
         tabBarShowLabel: false,
         tabBarStyle: {
           position: 'absolute',
-          left: 16,
-          right: 16,
+          left: (width - barW) / 2,
+          width: barW,
           bottom: TAB_BAR_GAP + insets.bottom,
           height: TAB_BAR_H,
           paddingTop: 0,
           paddingBottom: 0,
-          borderRadius: 26,
+          paddingHorizontal: 6,
+          borderRadius: TAB_BAR_H / 2,
           borderTopWidth: 0,
           backgroundColor: M.surfaceContainerHigh,
           ...E[3],
         },
-        tabBarItemStyle: { height: TAB_BAR_H, justifyContent: 'center', paddingTop: 0, paddingBottom: 0 },
+        tabBarItemStyle: { height: TAB_BAR_H, justifyContent: 'center', alignItems: 'center', paddingTop: 0, paddingBottom: 0 },
+        tabBarIconStyle: { marginTop: 0, marginBottom: 0 },
         tabBarLabelStyle: { ...T.labelMedium, marginTop: 2 },
         sceneStyle: { backgroundColor: M.surface },
         headerRight: () => <LanguageButton />,
