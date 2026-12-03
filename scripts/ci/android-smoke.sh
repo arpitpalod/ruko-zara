@@ -53,4 +53,20 @@ adb exec-out screencap -p > "$OUT/home.png" || true
 python3 scripts/ci/android_ui.py "$OUT/ui.xml" tabbar; rc=$?
 if [ "$rc" = 1 ]; then echo "::error::The tab bar is not in the middle of the screen"; exit 1; fi
 [ "$rc" = 2 ] && echo "::warning::Couldn't reach the home screen to check the tab bar"
+
+# Dark mode (4 Dec): the moon button restarts the app's screens in dark; the sun brings light back.
+shade() { adb exec-out screencap > "$OUT/shot.raw" 2>/dev/null && python3 scripts/ci/android_ui.py "$OUT/shot.raw" shade; }
+if [ "$rc" != 2 ]; then
+  echo "before: $(shade)"
+  if tap 'Switch to dark mode'; then
+    sleep 6; now=$(shade); echo "after the moon: $now"
+    adb exec-out screencap -p > "$OUT/dark.png" || true
+    adb shell pidof "$PKG" >/dev/null || { echo "::error::The app closed after switching to dark"; exit 1; }
+    case "$now" in dark*) ;; *) echo "::error::Dark mode didn't turn the page dark"; exit 1;; esac
+    tap 'Switch to light mode' || true
+    sleep 6; echo "after the sun: $(shade)"
+  else
+    echo "::error::No dark/light button on the home screen"; exit 1
+  fi
+fi
 grep -E "ReactNativeJS.*(Error|Exception)" "$OUT/logcat.txt" | head -20 || true

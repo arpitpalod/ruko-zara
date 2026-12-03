@@ -294,6 +294,7 @@ export function Deck({
             <ArziView
               r={revote?.i === at ? applyVote(slot.r, revote.v) : slot.r}
               photoH={photoH}
+              fitH={cardH - 20}
               deck
               onOpen={() => router.push(`/request/${slot.r.id}`)}
               opinions={opinions?.id === slot.r.id ? opinions.list : null}

@@ -1,4 +1,5 @@
 import type { TextStyle, ViewStyle } from 'react-native';
+import { canStoreTheme, readTheme, saveThemeAndReload } from './themeStore';
 
 /**
  * Material 3 colour roles, made from the brand orange (#E8590C) with Google's colour tools, then
@@ -67,27 +68,12 @@ const DARK: Partial<Record<keyof typeof M, string>> = {
   post: '#FF9E5E', onPost: '#3A1500', photoBg: '#26211F',
 };
 export type ThemeName = 'light' | 'dark';
-const THEME_KEY = 'rz.theme';
-/** Dark/light switch: offered where the choice can be kept (the website). */
-export const canSwitchTheme = typeof window !== 'undefined' && typeof document !== 'undefined' && typeof localStorage !== 'undefined';
-function pickTheme(): ThemeName {
-  if (!canSwitchTheme) return 'light';
-  try {
-    return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
-  } catch {
-    return 'light';
-  }
-}
-export const THEME: ThemeName = pickTheme();
+/** Dark/light switch: website (browser storage) and, since 4 Dec, the Android app (a small file). */
+export const canSwitchTheme = canStoreTheme;
+export const THEME: ThemeName = readTheme() === 'dark' ? 'dark' : 'light';
 /** Keep the choice and reload, so every screen is drawn in the new colours. */
 export function setTheme(next: ThemeName) {
-  if (!canSwitchTheme) return;
-  try {
-    localStorage.setItem(THEME_KEY, next);
-  } catch {
-    return;
-  }
-  window.location.reload();
+  if (canSwitchTheme) saveThemeAndReload(next);
 }
 
 /** Material 3 type scale (system font: Roboto on Android, San Francisco on iPhone). */
@@ -119,6 +105,8 @@ if (THEME === 'dark') {
   E[1] = { boxShadow: '0px 1px 2px rgba(0,0,0,0.5), 0px 1px 3px 1px rgba(0,0,0,0.3)' };
   E[2] = { boxShadow: '0px 1px 2px rgba(0,0,0,0.55), 0px 3px 8px 2px rgba(0,0,0,0.35)' };
   E[3] = { boxShadow: '0px 6px 14px 4px rgba(0,0,0,0.45), 0px 2px 4px rgba(0,0,0,0.55)' };
-  document.body.style.backgroundColor = M.surface;
-  document.documentElement.style.colorScheme = 'dark';
+  if (typeof document !== 'undefined') {
+    document.body.style.backgroundColor = M.surface;
+    document.documentElement.style.colorScheme = 'dark';
+  }
 }

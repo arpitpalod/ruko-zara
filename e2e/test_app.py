@@ -1246,3 +1246,20 @@ def test_android_link_on_the_admins_profile(page):
     link.wait_for()
     assert "Get the Android app (53 MB)" in link.inner_text()
     page.get_by_text(re.compile("^iPhone tip")).wait_for()
+
+
+def test_card_without_photo_fills_the_card(page):
+    """4 Dec, Arpit (Android photo: empty space at the bottom): on a card without a photo, Why and Cheaper grow
+    until the card is full; never past it."""
+    open_app(page, "English")
+    skip_decide(page)
+    card = page.get_by_test_id("deck-card")
+    card.get_by_text("Goa trip with college friends").wait_for()
+    page.wait_for_timeout(800)
+    cb = card.bounding_box()
+    fb = card.get_by_test_id("arzi-full").bounding_box()
+    end, bottom = fb["y"] + fb["height"], cb["y"] + cb["height"]
+    assert end <= bottom, "the text pushed the card past its bottom"
+    assert bottom - end < 0.12 * cb["height"], f"still {bottom - end:.0f}px empty at the bottom of the card"
+    size = page.evaluate("() => parseFloat(getComputedStyle([...document.querySelectorAll('[data-testid=arzi-full] div')].find(d => d.textContent.startsWith('5 saal se plan'))).fontSize)")
+    assert size > 17, f"text didn't grow ({size}px)"

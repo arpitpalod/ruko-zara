@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Image, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { ago, catLabel, domainOf, inr } from '../lib/format';
 import { useT } from '../lib/i18n';
 import { openLink } from '../lib/legal';
@@ -56,9 +56,12 @@ export function ArziView({
   deck = false,
   onOpen,
   footer,
+  fitH,
 }: {
   r: FeedItem;
   photoH: number;
+  /** Deck: the room inside the card, so a card without a photo can grow its text to fill it. */
+  fitH?: number;
   /** The latest opinions to show (deck). Leave out on the arzi page, which lists them all. */
   opinions?: Comment[] | null;
   /** "Read all and add yours": opens the arzi page. */
@@ -76,6 +79,10 @@ export function ArziView({
   };
   const n = r.comment_count;
   const [open, setOpen] = useState(false); // `over` / `tight`: Why and Cheaper shown in full
+  // Opinions not loaded yet (the deck loads them for the top card only) get their room kept free, so the
+  // text doesn't have to shrink again when they arrive.
+  const later = opinions == null && n > 0 ? Math.min(n, 2) * 72 : 0;
+  const fit = useFitText(deck && !photo && !!fitH, (fitH ?? 0) - later, r.id);
   const rest = (
     <>
       {r.link ? (
@@ -120,8 +127,16 @@ export function ArziView({
   );
 
   if (deck) {
+    const big = fit.k === 1 ? s.why : [s.why, { fontSize: 17 * fit.k, lineHeight: 25 * fit.k }];
     return (
-      <Pressable onPress={onOpen ? tap(onOpen) : undefined} disabled={!onOpen} accessibilityHint={onOpen ? t('deck.open') : undefined} testID="deck-open-card">
+      <Pressable
+        onPress={onOpen ? tap(onOpen) : undefined}
+        disabled={!onOpen}
+        accessibilityHint={onOpen ? t('deck.open') : undefined}
+        onLayout={fit.onLayout}
+        style={fit.shown ? undefined : { opacity: 0 }}
+        testID="deck-open-card"
+      >
         <View style={s.tRow}>
           {photo ? null : <CatIcon category={r.category} size={32} />}
           <Text style={s.tItem} numberOfLines={2}>
@@ -144,11 +159,11 @@ export function ArziView({
           // page (2 Dec, Arpit: short lines left half the card empty).
           <View style={s.blocks} testID="arzi-full">
             <Block label={t('arzi.why')}>
-              <Text style={s.why}>{r.reason}</Text>
+              <Text style={big}>{r.reason}</Text>
             </Block>
             {r.alternative ? (
               <Block label={t('arzi.cheaper')}>
-                <Text style={s.why}>{r.alternative}</Text>
+                <Text style={big}>{r.alternative}</Text>
               </Block>
             ) : null}
             {rest}
@@ -224,6 +239,54 @@ function Block({ label, children }: { label: string; children: ReactNode }) {
       {children}
     </View>
   );
+}
+
+/**
+ * Deck cards without a photo (4 Dec, Arpit, from an Android photo: "empty space at the bottom"): Why and
+ * Cheaper grow, up to 1.6×, until the card is full. Found by halving in a few quick passes while the card is
+ * hidden (it's usually still behind the top card); never more than 0.6 s hidden. A card that's full at
+ * normal size stays as it is and scrolls.
+ */
+const FIT_MAX = 1.6;
+function useFitText(on: boolean, room: number, id: string) {
+  const fresh = () => ({ id, lo: 1, hi: FIT_MAX, k: 1, n: 0, done: !on });
+  const st = useRef(fresh());
+  const [k, setK] = useState(1);
+  const [shown, setShown] = useState(!on);
+  const roomNow = useRef(room);
+  roomNow.current = room;
+  useEffect(() => {
+    if (!on) return;
+    if (st.current.id !== id) {
+      st.current = fresh();
+      setK(1);
+      setShown(false);
+    }
+    const t = setTimeout(() => {
+      st.current.done = true;
+      setShown(true);
+    }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, id]);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const c = st.current;
+    if (c.done) return;
+    const fits = e.nativeEvent.layout.height <= roomNow.current;
+    if (fits) c.lo = c.k;
+    else c.hi = c.k;
+    c.n += 1;
+    if ((c.k === 1 && !fits) || c.hi - c.lo < 0.03 || c.n >= 8) {
+      c.done = true;
+      c.k = c.lo;
+      setK(c.lo);
+      setShown(true);
+      return;
+    }
+    c.k = (c.lo + c.hi) / 2;
+    setK(c.k);
+  };
+  return { k: on ? k : 1, shown: on ? shown : true, onLayout: on ? onLayout : undefined };
 }
 
 const s = StyleSheet.create({

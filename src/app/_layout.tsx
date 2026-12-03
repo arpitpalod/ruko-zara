@@ -7,7 +7,7 @@ import { arrivedOn } from '../lib/entry';
 import { Logo, LogoFontReady, useLoadLogoFont } from '../components/Logo';
 import { LanguageProvider, useT } from '../lib/i18n';
 import { SessionProvider } from '../lib/session';
-import { M, T } from '../lib/theme';
+import { M, T, THEME } from '../lib/theme';
 import { useKeyboardFit } from '../lib/keyboardFit';
 
 // Opening a shared link (/request/<id>) puts the feed underneath, so there's always a back button to it.
@@ -22,7 +22,7 @@ export default function RootLayout() {
     <LogoFontReady.Provider value={logoFont}>
     <LanguageProvider>
       <SessionProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={THEME === 'dark' ? 'light' : 'dark'} />
         <Nav />
       </SessionProvider>
       <CaptchaHost />
