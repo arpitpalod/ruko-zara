@@ -36,7 +36,12 @@ export default function TabsLayout() {
         tabBarShowLabel: false,
         tabBarStyle: {
           position: 'absolute',
+          // The navigator pins the bar with start: 0 / end: 0, and on Android start beats left: the pill stuck
+          // to the left edge (3 Dec, Arpit's Android photo). Give every edge the same gap.
           left: (width - barW) / 2,
+          right: (width - barW) / 2,
+          start: (width - barW) / 2,
+          end: (width - barW) / 2,
           width: barW,
           bottom: TAB_BAR_GAP + insets.bottom,
           height: TAB_BAR_H,

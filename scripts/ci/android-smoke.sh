@@ -42,4 +42,15 @@ if [ -z "$found" ]; then
   echo "::error::The app opened but its first screen never appeared"; grep -E "ReactNativeJS|ReactNative" "$OUT/logcat.txt" | tail -40; exit 1
 fi
 echo "The app opened and drew its first screen."
+
+# Then look at the home screen: English → Skip → the deck, and check the floating tab bar is in the middle.
+ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1; }
+tap() { ui; local xy; xy=$(python3 scripts/ci/android_ui.py "$OUT/ui.xml" tap "$1") && adb shell input tap $xy && sleep 4; }
+tap 'English' || true
+tap 'Skip|Show my feed|intro-go' || true
+sleep 4; ui
+adb exec-out screencap -p > "$OUT/home.png" || true
+python3 scripts/ci/android_ui.py "$OUT/ui.xml" tabbar; rc=$?
+if [ "$rc" = 1 ]; then echo "::error::The tab bar is not in the middle of the screen"; exit 1; fi
+[ "$rc" = 2 ] && echo "::warning::Couldn't reach the home screen to check the tab bar"
 grep -E "ReactNativeJS.*(Error|Exception)" "$OUT/logcat.txt" | head -20 || true
