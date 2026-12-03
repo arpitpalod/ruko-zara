@@ -6,26 +6,26 @@ from conftest import BASE, IPHONE_UA, deck_vote, drag_vote, home_ready, open_app
 
 def test_language_picker_english(page):
     open_app(page, "English")
-    page.get_by_text("Profile", exact=True).wait_for()
+    page.get_by_label("Profile", exact=True).wait_for()
 
 
 def test_language_picker_hindi(page):
     open_app(page, "हिन्दी")
-    page.get_by_text("चौपाल", exact=True).wait_for()
-    page.get_by_text("प्रोफ़ाइल", exact=True).wait_for()
+    page.get_by_label("चौपाल", exact=True).first.wait_for()
+    page.get_by_label("प्रोफ़ाइल", exact=True).first.wait_for()
 
 
 def test_language_picker_hinglish(page):
     open_app(page, "Hinglish")
-    page.get_by_text("Chaupal", exact=True).wait_for()
+    page.get_by_label("Chaupal", exact=True).first.wait_for()
 
 
 def test_language_button_switches_on_the_go(page):
     open_app(page, "English")
-    page.get_by_text("Feed", exact=True).wait_for()
+    page.get_by_label("Feed", exact=True).first.wait_for()
     page.get_by_label("Change language / भाषा बदलें").first.click()
     page.get_by_text("Hinglish", exact=True).click()
-    page.get_by_text("Chaupal", exact=True).wait_for()
+    page.get_by_label("Chaupal", exact=True).first.wait_for()
 
 
 def test_vote_reveals_results(page):
@@ -50,7 +50,7 @@ def test_results_tab(page):
 
 def test_post_arzi_asks_for_email_then_posts(page):
     open_app(page, "English")
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Test blender for smoothies")
     page.get_by_placeholder("e.g. 8999").fill("2499")
     page.get_by_placeholder("Need or want? What happened to the old one?").fill("Old one broke, I make smoothies daily")
@@ -127,7 +127,7 @@ def test_shared_link_skips_language_screen(page):
     page.get_by_test_id("all-requests").click()
     page.get_by_text("आप क्या-क्या ख़रीदते हैं?", exact=True).wait_for()
     page.get_by_test_id("intro-go").click()
-    page.get_by_text("चौपाल", exact=True).wait_for()
+    page.get_by_label("चौपाल", exact=True).first.wait_for()
 
 
 def test_first_visit_picks_order_the_feed(page):
@@ -187,8 +187,8 @@ def test_no_emojis_in_the_interface(page):
     emoji = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2705\u274C]")
     open_app(page, "English")
     home_ready(page)
-    for tab in ["Feed", "New request", "Profile"]:
-        page.get_by_text(tab, exact=True).first.click()
+    for tab in ["tab-feed", "tab-new", "tab-mine"]:
+        page.get_by_test_id(tab).click()
         page.wait_for_timeout(400)
         body = page.inner_text("body")
         # user-written text (demo arzi and comments) may contain emojis; check the app's own words only
@@ -280,7 +280,7 @@ def test_reasons_in_hinglish(page):
 
 def test_my_requests_has_post_button(page):
     open_app(page, "English")
-    page.get_by_text("Profile", exact=True).first.click()
+    page.get_by_test_id("tab-mine").click()
     page.get_by_text(re.compile("^Verify email")).wait_for()   # My requests is open
     page.get_by_test_id("mine-post").click()
     page.get_by_text("What do you want to buy?").wait_for()
@@ -291,7 +291,7 @@ def test_hidden_posts_reach_nobody_but_admins(page):
     home_ready(page)
     body = page.inner_text("body")
     assert "Something reported three times" not in body and "Spam from a banned account" not in body
-    page.get_by_text("Profile", exact=True).first.click()
+    page.get_by_test_id("tab-mine").click()
     page.get_by_text(re.compile("^Verify email")).wait_for()   # My requests is open
     assert page.get_by_text(re.compile("Hidden and banned posts")).count() == 0, "admin link shown to a non-admin"
 
@@ -329,7 +329,7 @@ def test_savings_always_on_top(page):
     assert header.is_visible(), "savings header scrolled away"
     header.click()                                                    # tap: My requests
     page.get_by_text(re.compile("^Verify email")).wait_for()
-    page.get_by_text("New request", exact=True).click()
+    page.get_by_test_id("tab-new").click()
     page.get_by_text("What do you want to buy?").wait_for()
     # Tabs stay mounted, so count the headers in view: home's and this page's.
     assert page.locator('[data-testid="savings-header"] >> visible=true').count() >= 2, "no savings on New request"
@@ -376,7 +376,7 @@ def test_still_deciding_asks_only_once(page):
     page.reload()
     home_ready(page)
     assert page.get_by_test_id("decide-card").count() == 0
-    page.get_by_text("Profile", exact=True).first.click()
+    page.get_by_test_id("tab-mine").click()
     page.get_by_text("What did you finally do?").first.wait_for()   # still answerable there
 
 
@@ -423,7 +423,7 @@ def test_no_share_result_on_others_arzi(page):
 def test_ok_to_feature_is_off_unless_ticked(page):
     """Posting asks for the OK to feature the arzi on our social pages: off by default, changeable later."""
     open_app(page, "English")
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     box = page.get_by_test_id("feature-ok")
     assert box.get_attribute("aria-checked") == "false"
     box.click()
@@ -475,7 +475,7 @@ def test_share_open_arzi_to_instagram_story(page):
     page.context.grant_permissions(["clipboard-read", "clipboard-write"])
     page.add_init_script("Object.defineProperty(navigator, 'canShare', { value: undefined })")
     open_app(page, "English")
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Story test speaker")
     page.get_by_placeholder("e.g. 8999").fill("4999")
     page.get_by_placeholder("Need or want? What happened to the old one?").fill("Old one broke, parties every month")
@@ -516,7 +516,7 @@ def test_no_story_button_on_others_arzi(page):
 def test_google_signin_from_login(page):
     open_app(page, "English")
     home_ready(page)
-    page.get_by_text("Profile", exact=True).first.click()
+    page.get_by_test_id("tab-mine").click()
     page.get_by_text("Verify email: post, comment, vote without limits", exact=True).click()
     page.get_by_test_id("google-signin").wait_for()
     assert page.get_by_text("or get a code by email", exact=True).count() == 1
@@ -528,7 +528,7 @@ def test_google_signin_from_login(page):
 def test_google_signin_posts_the_waiting_arzi(page):
     """Fill the form, Send, choose Google: the arzi posts itself once signed in."""
     open_app(page, "English")
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Google test kettle")
     page.get_by_placeholder("e.g. 8999").fill("1999")
     page.get_by_placeholder("Need or want? What happened to the old one?").fill("Old kettle leaks every morning")
@@ -541,12 +541,12 @@ def test_google_signin_posts_the_waiting_arzi(page):
 def test_new_form_survives_a_reload(page):
     """The form is kept until posted (Google sign-in comes back with a fresh page)."""
     open_app(page, "English")
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Half written arzi")
     page.get_by_placeholder("Need or want? What happened to the old one?").fill("Still thinking about it")
     page.wait_for_timeout(700)
     page.reload()
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.wait_for_function("() => [...document.querySelectorAll('input,textarea')].some((i) => i.value === 'Half written arzi')")
 
 
@@ -564,7 +564,7 @@ def test_google_that_did_not_finish_reopens_login(page):
 
 def test_link_preview_fills_the_item(page):
     open_app(page, "English")
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.get_by_placeholder("e.g. Noise-cancelling headphones").wait_for()
     page.get_by_placeholder(re.compile("Paste")).fill("Check this out https://amzn.in/d/abc123")
     page.get_by_test_id("link-preview").wait_for()
@@ -574,7 +574,7 @@ def test_link_preview_fills_the_item(page):
 
 def test_link_preview_keeps_what_they_typed(page):
     open_app(page, "English")
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("My own name")
     page.get_by_placeholder(re.compile("Paste")).fill("https://www.amazon.in/dp/B0TEST")
     page.get_by_test_id("link-preview").wait_for()
@@ -583,7 +583,7 @@ def test_link_preview_keeps_what_they_typed(page):
 
 def test_shop_not_allowed_is_said_before_send(page):
     open_app(page, "English")
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Test speaker")
     page.get_by_placeholder("e.g. 8999").fill("2999")
     page.get_by_placeholder("Need or want? What happened to the old one?").fill("Old one broke last week")
@@ -624,7 +624,7 @@ def _verify_email(page):
 
 def test_log_out_and_back_in(page):
     open_app(page, "English")
-    page.get_by_text("Profile", exact=True).first.click()
+    page.get_by_test_id("tab-mine").click()
     page.get_by_text(re.compile("^Verify email")).wait_for()
     assert page.get_by_test_id("logout").count() == 0, "guests can't log out: they'd lose everything"
     page.get_by_text(re.compile("^Verify email")).click()
@@ -633,30 +633,30 @@ def test_log_out_and_back_in(page):
     page.get_by_text("Sneakers (limited drop)").first.wait_for()  # their own arzi
 
     # A half-written arzi shouldn't be left for the next person on a shared phone.
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Surprise gift, don't tell")
     page.wait_for_timeout(600)  # the draft is saved on the phone
-    page.get_by_text("Profile", exact=True).first.click()
+    page.get_by_test_id("tab-mine").click()
     page.get_by_test_id("logout").click()
 
     home_ready(page)  # back home, as a new visitor
     page.wait_for_timeout(500)
     assert "₹16,995" not in page.get_by_test_id("savings-header").first.inner_text(), "the last person's savings are still on top"
-    page.get_by_text("Profile", exact=True).first.click()
+    page.get_by_test_id("tab-mine").click()
     page.get_by_text(re.compile("^Verify email")).wait_for()
     assert page.get_by_text("Verified: tester@example.com").count() == 0
     page.get_by_test_id("mine-page").get_by_text("My requests", exact=True).click()
     assert page.get_by_test_id("mine-page").get_by_text("Sneakers (limited drop)").count() == 0
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     assert page.get_by_placeholder("e.g. Noise-cancelling headphones").input_value() == ""
     page.reload()  # nor kept on the phone
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.get_by_placeholder("e.g. Noise-cancelling headphones").wait_for()
     page.wait_for_timeout(500)
     assert page.get_by_placeholder("e.g. Noise-cancelling headphones").input_value() == ""
 
     # The same email brings everything back.
-    page.get_by_text("Profile", exact=True).first.click()
+    page.get_by_test_id("tab-mine").click()
     page.get_by_text(re.compile("^Verify email")).click()
     _verify_email(page)
     page.get_by_text("Verified: tester@example.com").wait_for()
@@ -669,7 +669,7 @@ def test_event_log_follows_the_journey_without_what_was_typed(page):
     page.get_by_test_id("intro-go").click()
     skip_decide(page)
     deck_vote(page, "yes")
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Secret blender gift")
     page.get_by_placeholder("e.g. 8999").fill("2499")
     page.get_by_placeholder("Need or want? What happened to the old one?").fill("Old one broke, I make smoothies daily")
@@ -734,7 +734,7 @@ def test_home_is_the_deck(page):
     # The three votes are listed on Profile; back home, "Not now" skips Your turn; the end says so.
     open_profile(page, "Results")
     page.get_by_text("You voted (3) · still open").wait_for()
-    page.get_by_text("Feed", exact=True).first.click()
+    page.get_by_test_id("tab-feed").click()
     for _ in range(10):
         if page.get_by_test_id("deck-done").count():
             break
@@ -770,8 +770,8 @@ def test_finger_scrolls_the_card_and_swipes_it(browser, server):
     page.wait_for_timeout(500)
     card = page.get_by_test_id("deck-card")
     b = card.bounding_box()
-    # The whole card and both buttons fit above the tab bar.
-    assert page.get_by_test_id("deck-yes").bounding_box()["y"] + 64 < 662 - 72, page.get_by_test_id("deck-yes").bounding_box()
+    # The whole card and both buttons fit above the floating tab bar (52 tall, 10 above the bottom edge).
+    assert page.get_by_test_id("deck-yes").bounding_box()["y"] + 64 <= 662 - 62, page.get_by_test_id("deck-yes").bounding_box()
     finger(b["x"] + 150, b["y"] + 300, 4, -200)
     page.wait_for_timeout(400)
     scrolled = page.evaluate("() => Math.max(...[...document.querySelectorAll('[data-testid=deck-card] *')].map(e => e.scrollTop))")
@@ -1044,7 +1044,7 @@ def test_asker_can_vote_on_their_own_arzi(page):
     """2 Dec, Arpit: askers can vote on their own arzi, in the deck and on its page; it counts like
     anyone's vote (he chose "count it")."""
     open_app(page, "English")
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Test blender for smoothies")
     page.get_by_placeholder("e.g. 8999").fill("2499")
     page.get_by_placeholder("Need or want? What happened to the old one?").fill("Old one broke, I make smoothies daily")
@@ -1061,7 +1061,7 @@ def test_asker_can_vote_on_their_own_arzi(page):
     mine.get_by_text("Test blender for smoothies").first.wait_for()
     mine.get_by_text("100% say buy it").first.wait_for()  # their vote counted
     # And in the deck: a new arzi of their own shows up there too.
-    page.get_by_text("New request", exact=True).first.click()
+    page.get_by_test_id("tab-new").click()
     page.wait_for_timeout(800)  # the form clears itself after the last post; don't type into it before that
     page.get_by_placeholder("e.g. Noise-cancelling headphones").fill("Own deck test kettle")
     page.get_by_placeholder("e.g. 8999").fill("1999")
@@ -1069,7 +1069,7 @@ def test_asker_can_vote_on_their_own_arzi(page):
     page.get_by_text("Send request", exact=True).click()  # already verified: posts straight away
     page.wait_for_url(re.compile(r"/request/"))
     page.go_back()  # to New request
-    page.get_by_text("Feed", exact=True).first.click()
+    page.get_by_test_id("tab-feed").click()
     skip_decide(page)
     card = page.get_by_test_id("deck-card")
     seen = False

@@ -13,15 +13,15 @@ export function TabIcon({ name, focused, color }: { name: TabIconName; focused: 
   return (
     <View
       style={{
-        width: 60,
-        height: 32,
+        width: 64,
+        height: 36,
         borderRadius: R.full,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: focused ? M.surfaceContainerHighest : 'transparent',
       }}
     >
-      <I size={22} color={focused ? M.onSecondaryContainer : (color as string)} strokeWidth={focused ? 2.4 : 1.9} />
+      <I size={24} color={focused ? M.onSecondaryContainer : (color as string)} strokeWidth={focused ? 2.4 : 1.9} />
     </View>
   );
 }

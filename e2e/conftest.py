@@ -112,7 +112,7 @@ def drag_vote(page, side="yes", idx=0, release=True, rest=True):
 
 def open_profile(page, which=None):
     """The Profile tab (was My requests), optionally on its Results or My requests list."""
-    page.get_by_text("Profile", exact=True).first.click()
+    page.get_by_test_id("tab-mine").click()
     page.get_by_test_id("mine-page").wait_for()
     if which:
         page.get_by_test_id("mine-page").get_by_text(which, exact=True).first.click()
