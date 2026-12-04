@@ -324,8 +324,8 @@ export function Deck({
     );
 
   // The practice card shows the moves by itself (Arpit: "B with a hint of A"): it leans right with Buy it's
-  // reasons, comes back, leans left, comes back; again after 5 s untouched, three times at most. A finger on
-  // the card stops it.
+  // reasons, comes back, leans left, comes back; and again every 5 s while untouched (Arpit: "keep it
+  // moving"). A finger on the card stops it.
   const grabbed = useRef(false);
   const learnTop = !decide && slot?.kind === 'learn' && !!stageH;
   useEffect(() => {
@@ -337,32 +337,36 @@ export function Deck({
       [700, 'left'],
       [1600, 'escape'],
     ];
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    let wait = 0;
-    for (let run = 0; run < 3; run++, wait += 5000 - 900)
-      for (const [d, k] of steps) {
-        wait += d;
-        timers.push(
-          setTimeout(() => {
-            if (!grabbed.current) ctl.current?.key?.(k);
-          }, wait),
-        );
-      }
-    return () => timers.forEach(clearTimeout);
+    let i = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      const [d, k] = steps[i % steps.length];
+      timer = setTimeout(
+        () => {
+          if (grabbed.current) return;
+          ctl.current?.key?.(k);
+          i += 1;
+          next();
+        },
+        d + (i > 0 && i % steps.length === 0 ? 4100 : 0), // 5 s still between rounds
+      );
+    };
+    next();
+    return () => clearTimeout(timer);
   }, [learnTop, deal]);
 
-  // And then (Arpit: "nudge by moving the card as well"): the first 3 real cards after the practice card
-  // wiggle once if left untouched for 5 s.
+  // And then (Arpit: "nudge by moving the card as well", "keep it moving"): the first 3 real cards after the
+  // practice card wiggle every 5 s while untouched.
   const nudgesLeft = useRef(0);
   const realTop = !decide && slot?.kind === 'arzi' && !!stageH ? `${deal}-${at}-${again}` : null;
   useEffect(() => {
     if (!realTop || nudgesLeft.current <= 0) return;
     nudgesLeft.current -= 1;
     grabbed.current = false;
-    const timer = setTimeout(() => {
+    const timer = setInterval(() => {
       if (!grabbed.current) ctl.current?.nudge?.();
     }, 5000);
-    return () => clearTimeout(timer);
+    return () => clearInterval(timer);
   }, [realTop]);
 
   const showRound = !!slot && !decide && slot.kind !== 'turn' && !!stageH;

@@ -1269,7 +1269,7 @@ def test_card_without_photo_fills_the_card(page):
 def test_first_timers_get_a_practice_card(page):
     """4 Dec, Arpit ("B with a hint of A", then "nudge by moving the card as well"): new people first get a
     practice card. It leans right with Buy it's reasons and left with Skip it's by itself, again if left
-    untouched; dragging it counts as no vote; the next real cards wiggle if left untouched; it never comes back."""
+    untouched; dragging it counts as no vote; the next real cards keep wiggling while left untouched; it never comes back."""
     page.goto(BASE + "/?learn=1")
     page.get_by_text("English", exact=True).click()
     page.get_by_test_id("intro-go").click()
@@ -1287,11 +1287,14 @@ def test_first_timers_get_a_practice_card(page):
     card = page.get_by_test_id("deck-card")
     card.wait_for()
     page.wait_for_timeout(300)
-    x0, moved = card.bounding_box()["x"], 0
-    for _ in range(45):  # untouched for 5 s, the first real card wiggles once
+    x0, wiggles, away = card.bounding_box()["x"], 0, False
+    for _ in range(78):  # untouched, the first real card wiggles every 5 s, not just once
         page.wait_for_timeout(150)
-        moved = max(moved, abs(card.bounding_box()["x"] - x0))
-    assert moved > 20, f"the first real card didn't move by itself ({moved:.0f}px)"
+        dx = abs(card.bounding_box()["x"] - x0)
+        if dx > 20 and not away:
+            wiggles += 1
+        away = dx > 20 if dx > 20 or dx < 3 else away
+    assert wiggles >= 2, f"the first real card moved {wiggles} time(s) by itself in 12 s"
     assert page.get_by_test_id("deck-learn").count() == 0
     page.evaluate("async () => { await window.__rzFlush(); await window.__rzFlush(); }")
     assert not [e for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"], "the practice card cast a vote"
