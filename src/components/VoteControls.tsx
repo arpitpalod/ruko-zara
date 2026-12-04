@@ -48,7 +48,9 @@ export function RoundVote({
   // other one fades away.
   const toward = dragX?.interpolate(yes ? { inputRange: [0, far], outputRange: [0, 1], extrapolate: clamp } : { inputRange: [-far, 0], outputRange: [1, 0], extrapolate: clamp });
   const away = dragX?.interpolate(yes ? { inputRange: [-far, 0], outputRange: [0.15, 1], extrapolate: clamp } : { inputRange: [0, far], outputRange: [1, 0.15], extrapolate: clamp });
-  const scale = toward?.interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] });
+  // 4 Dec, Arpit: "enlarge even more" (was 1.3×). The arzi page's buttons sit at the screen edges, so they
+  // stop at 1.45× to stay on screen.
+  const scale = toward?.interpolate({ inputRange: [0, 1], outputRange: [1, label ? 1.45 : 1.6] });
   const text = t(yes ? 'card.yes' : 'card.no');
   const color = yes ? M.yes : M.no;
   const I = yes ? Check : X;
