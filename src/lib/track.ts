@@ -29,7 +29,7 @@ export type EventName =
   | 'post_failed'
   | 'share_tap'
   // 4 Dec (Arpit: "log this and everything you can"); the database accepts these since
-  // supabase/history/003_more_events.sql.
+  // supabase/history/more_events.sql.
   | 'learn_shown'
   | 'learn_done'
   | 'arzi_open'
