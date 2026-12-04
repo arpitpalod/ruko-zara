@@ -61,6 +61,10 @@ select lives_ok($$insert into public.requests (user_id, item, price_inr, categor
 select lives_ok($$insert into public.comments (request_id, user_id, body)
   values ('22222222-2222-4222-8222-000000000001', '11111111-1111-4111-8111-000000000002', 'buy it bro')$$, 'B can still comment (no error)');
 select is((select count(*) from public.comments where request_id = '22222222-2222-4222-8222-000000000001'), 1::bigint, 'B sees their own comment');
+select throws_like($$insert into public.requests (user_id, item, price_inr, category, reason)
+  values ('11111111-1111-4111-8111-000000000002', 'Wife', 100, 'other', 'Need one')$$, 'PERSON_BLOCKED%', 'posting a person as the item is refused');
+select throws_like($$insert into public.requests (user_id, item, price_inr, category, reason)
+  values ('11111111-1111-4111-8111-000000000002', 'Condoms', 100, 'other', 'Need some')$$, 'ABUSE_BLOCKED', 'posting condoms is refused');
 reset role;
 
 set local role authenticated;
@@ -113,6 +117,29 @@ select ok(not public.contains_abuse('Dickens novels'), 'Dickens is fine');
 -- Sexual content (18 Nov)
 select ok(public.contains_abuse('Sex Doll 10000'), 'sexual items are blocked');
 select ok(public.contains_abuse('I am horny, should I buy or fap it out?'), 'sexual reasons are blocked');
+-- 5 Dec (Arpit): condoms and any sexually explicit term; a person as the whole item.
+select ok(public.contains_abuse('Condoms'), 'condoms are blocked');
+select ok(public.contains_abuse('Thin condom le jau?'), 'condom in a sentence is blocked');
+select ok(public.contains_abuse('Sexy nightie'), 'sexy is blocked');
+select ok(public.contains_abuse('Having lots of intercourse these days'), 'intercourse is blocked');
+select ok(public.contains_abuse('कंडोम चाहिए'), 'condom in Hindi script is blocked');
+select ok(public.contains_abuse('Blue film DVD'), 'phrases are blocked');
+select ok(not public.contains_abuse('Mutthi bhar dry fruits'), 'mutthi (a handful) is fine');
+select ok(not public.contains_abuse('Feeding bottle nipple'), 'feeding bottle nipple is fine');
+select ok(not public.contains_abuse('Chain lube for my bike'), 'chain lube is fine');
+select ok(not public.contains_abuse('Escorts tractor'), 'Escorts tractor is fine');
+select ok(not public.contains_abuse('Nude lipstick shade'), 'nude lipstick is fine');
+select ok(not public.contains_abuse('Purana phone chod do?'), 'chod do is fine');
+select ok(not public.contains_abuse('Cockpit simulator'), 'cockpit is fine');
+select ok(public.is_person_item('Wife'), 'Wife as the item is blocked');
+select ok(public.is_person_item('New girlfriend'), 'New girlfriend is blocked');
+select ok(public.is_person_item('2nd biwi'), '2nd biwi is blocked');
+select ok(public.is_person_item('GF'), 'GF is blocked');
+select ok(public.is_person_item('दुल्हन'), 'दुल्हन is blocked');
+select ok(not public.is_person_item('Necklace for wife'), 'a gift for a wife is fine');
+select ok(not public.is_person_item('Wife ka birthday gift'), 'wife''s birthday gift is fine');
+select ok(not public.is_person_item('Iron Man figure'), 'Iron Man figure is fine');
+select ok(not public.is_person_item(''), 'an empty item is not a person');
 select ok(not public.contains_abuse('Unisex hoodie'), 'unisex is fine');
 select ok(not public.contains_abuse('nude lipstick shade'), 'nude (a colour) is fine');
 select ok(not public.contains_abuse('chodo yaar, mat lo'), 'chodo (leave it) is fine');

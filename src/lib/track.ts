@@ -166,6 +166,7 @@ export function errorCode(e: unknown): string {
   const m = String((e as { message?: string })?.message ?? e ?? '');
   if (m.includes('ABUSE_BLOCKED')) return 'abuse';
   if (m.includes('CONTACT_BLOCKED')) return 'contact';
+  if (m.includes('PERSON_BLOCKED')) return 'person';
   if (m.includes('LINK_NOT_ALLOWED')) return 'link_not_allowed';
   if (m.includes('Daily limit')) return 'daily_limit';
   if (m.includes('GUEST_VOTE_LIMIT')) return 'guest_limit';

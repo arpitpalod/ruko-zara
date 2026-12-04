@@ -5,6 +5,7 @@ export function friendly(e: unknown, t: T): string {
   const m = String((e as { message?: string })?.message ?? e ?? '');
   if (m.includes('ABUSE_BLOCKED')) return t('error.abuse');
   if (m.includes('CONTACT_BLOCKED')) return t('error.contact');
+  if (m.includes('PERSON_BLOCKED')) return t('error.person');
   if (m.includes('Daily limit')) return t('error.dailyLimit');
   if (m.includes('GUEST_VOTE_LIMIT')) return t('error.guestLimit');
   if (m.includes('VOTE_TOO_FAST')) return t('error.tooFast');

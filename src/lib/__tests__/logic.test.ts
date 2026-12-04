@@ -61,6 +61,7 @@ describe('friendly errors', () => {
   it.each([
     ['ABUSE_BLOCKED', 'error.abuse'],
     ['CONTACT_BLOCKED', 'error.contact'],
+    ['PERSON_BLOCKED: An arzi is for something you buy, not a person.', 'error.person'],
     ['LINK_NOT_ALLOWED', 'error.link'],
     ['Daily limit reached: 5 arzi per day', 'error.dailyLimit'],
     ['GUEST_VOTE_LIMIT', 'error.guestLimit'],
