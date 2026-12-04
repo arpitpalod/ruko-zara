@@ -11,7 +11,7 @@ from bagu_face import FACES, mix, bagu, BASE
 import bagu_face
 
 # Page look. "chai" (from 2 Dec) matches the app: saffron on a warm stone page, white cards, Le le green and
-# Rehne de red (the app's own yes/no colours). "dark" is the look used until 1 Dec.
+# Rehne de red (the app's own yes/no colours). "dark" is the look used until 1 Dec (colours reversed: don't use).
 THEMES = {
     "chai": dict(BG=(243, 238, 232), TXT=(35, 26, 22), TXT2=(83, 67, 62), ACC=(199, 72, 0), CARD=(255, 255, 255),
                  LINE=(214, 200, 186), INK=(35, 26, 22), SUB=(83, 67, 62), YES=(44, 106, 59), NO=(186, 26, 26),
@@ -20,6 +20,11 @@ THEMES = {
     "dark": dict(BG=C["BG"], TXT=C["WH"], TXT2=C["GR"], ACC=C["OR"], CARD=C["CARD"], LINE=C["CARD"], INK=C["INK"],
                  SUB=C["SUB"], YES=C["RED"], NO=C["GREEN"], PLUS=C["GOLD"], MINUS=C["RED"], SHADOW=(12, 10, 9),
                  BAG=C["OR"], BAND=(232, 90, 12), FEET=C["WH"]),
+    # The app's own dark mode (3 Dec, src/lib/theme.ts DARK): Le le green and Rehne de red, as in the app.
+    "appdark": dict(BG=(20, 17, 16), TXT=(243, 238, 232), TXT2=(201, 189, 180), ACC=(255, 158, 94), CARD=(38, 33, 31),
+                    LINE=(74, 66, 61), INK=(243, 238, 232), SUB=(201, 189, 180), YES=(93, 190, 120), NO=(255, 123, 114),
+                    PLUS=(255, 158, 94), MINUS=(201, 189, 180), SHADOW=(10, 8, 8), BAG=(232, 89, 12), BAND=(199, 72, 0),
+                    FEET=(243, 238, 232), BEZEL=(74, 66, 61), DOT=(255, 255, 255)),
 }
 P = {}
 

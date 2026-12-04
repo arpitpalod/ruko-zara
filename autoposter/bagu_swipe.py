@@ -1,30 +1,29 @@
 """Reel in the app's own look (4 Dec, Arpit: "post one with the new ui"): the real app being swiped, inside a
 phone, with Bagu standing on the phone and saying the app's own practice-card lines.
 
-python3 bagu_swipe.py <frames_dir> out.mp4        python3 bagu_swipe.py check <frames_dir> out.png
+python3 bagu_swipe.py <frames_dir> out.mp4 [chai|appdark]      python3 bagu_swipe.py check <frames_dir> out.png [chai|appdark]
 
-<frames_dir> holds f0000.jpg... (780x1688, 30 fps) and meta.json: one {x, y, down, beat} per frame, x/y in the
-app's 390x844 points. It is a frame-by-frame capture of a local build of the app (the built-in sample backend)
-whose deck was set to three of the live example arzi. How to make it again: AUTOPOSTER.md, "Swipe Reel".
-Beats: a (first card) | b (left swipe) | c, d (right swipe) | e, f (right swipe, reason lower down) | g ("Ab
+<frames_dir> comes from swipe_record.py: f0000.jpg... (780x1688, 30 fps) and meta.json (per frame x, y, down,
+beat, x/y in the app's 390x844 points; which side each swipe went; Bagu's face after each). It is a
+frame-by-frame capture of a local build of the app (the built-in sample backend) whose deck was set to three of
+the live example arzi. "appdark" is the page look for a take recorded in the app's dark mode.
+Beats: a (first card) | b (first swipe) | c, d (second swipe) | e, f (third swipe, reason lower down) | g ("Ab
 tumhari baari" card). Then the end card: Bagu, the app's "ruko zara" wordmark (Baloo 2), the line."""
 import json, math, os, subprocess, sys
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageStat
 from mascots import W, H, FPS, S, R, text, pop, out_back, clamp, font
 from bagu_face import bagu
 from bagu_reel import P, face_track, shadow, use_theme
 
-use_theme("chai")
 HERE = os.path.dirname(os.path.abspath(__file__))
 PX, PY, PW, PH = 120, 212, 480, 1039          # the phone's screen on the 720x1280 page
 BEZ, RAD = 7, 44
 BX, BY, BR = 152, 123, 58                      # Bagu, feet on the phone's top edge
 BUB = (232, 76, 668, 190)                      # his speech bubble
 # What Bagu says, by beat: the practice card's own words (src/lib/i18n.tsx, learn.*).
+SIDE = {-1: ("Left khincho:", "Rehne de", "NO", 46), 1: ("Right khincho:", "Le le", "YES", 46)}
 SAY = {
     "a": ("Log poochte hain:", "kya main ye khareedun?", "TXT", 33),
-    "b": ("Left khincho:", "Rehne de", "NO", 46),
-    "d": ("Right khincho:", "Le le", "YES", 46),
     "f": ("Khinchte hue", "wajah bhi chuno", "TXT", 36),
     "g": ("Ab tumhari baari.", "Apni arzi daalo", "ACC", 36),
 }
@@ -39,26 +38,40 @@ def wordmark(size):
 class Take:
     def __init__(self, folder):
         self.folder = folder
-        self.meta = json.load(open(os.path.join(folder, "meta.json")))
+        m = json.load(open(os.path.join(folder, "meta.json")))
+        if isinstance(m, list):  # the first take (4 Dec, light) was saved as a bare list of frames
+            m = dict(frames=m, sides={"b": -1, "d": 1, "f": 1}, faces={"b": "khush", "b-off": "maza", "d": "dil", "e": "ghabraya", "f": "arre"})
+        self.meta, fc = m["frames"], m["faces"]
+        self.say = {**SAY, "b": SIDE[m["sides"]["b"]], "d": SIDE[m["sides"]["d"]]}
         self.n = len(self.meta)
         self.dur = self.n / FPS
         self.start = {}
-        for i, m in enumerate(self.meta):
-            self.start.setdefault(m["beat"], i / FPS)
+        for i, f in enumerate(self.meta):
+            self.start.setdefault(f["beat"], i / FPS)
         self.mask = Image.new("L", (PW * S, PH * S), 0)
         ImageDraw.Draw(self.mask).rounded_rectangle([0, 0, PW * S - 1, PH * S - 1], radius=(RAD - BEZ) * S, fill=255)
-        # Bagu's face: judging -> happy at Rehne de -> hearts at the mixer for mummy -> nervous, then "Arre!" at the trip.
+        # Bagu's face: judging each new card, then the take's own face once a reason is picked.
         s = self.start
-        self.faces = [(0, "sachmein"), (s["b"] + 1.15, "khush"), (s["b-off"], "maza"), (s["c"], "sachmein"),
-                      (s["d"] + 1.15, "dil"), (s["e"], "ghabraya"), (s["f"] + 1.0, "arre"), (s["g"], "khush")]
+        self.faces = [(0, "sachmein"), (s["b"] + 1.15, fc["b"]), (s["b-off"], fc.get("b-off", fc["b"])), (s["c"], "sachmein"),
+                      (s["d"] + 1.15, fc["d"]), (s["e"], fc.get("e", "sachmein")), (s["f"] + 1.0, fc["f"]), (s["g"], "khush")]
+
+        # Right after a swipe the capture has 1-2 frames where the next card is still empty: hold the frame before.
+        self.hold = {}
+        for i, f in enumerate(self.meta):
+            if f["beat"].endswith("-off") and i:
+                card = Image.open(self.path(i)).convert("L").crop((80, 280, 700, 1200))
+                if ImageStat.Stat(card).stddev[0] < 6: self.hold[i] = self.hold.get(i - 1, i - 1)
+
+    def path(self, i):
+        return os.path.join(self.folder, f"f{i:04d}.jpg")
 
     def shot(self, i):
-        return Image.open(os.path.join(self.folder, f"f{i:04d}.jpg")).convert("RGB").resize((PW * S, PH * S), Image.LANCZOS)
+        return Image.open(self.path(self.hold.get(i, i))).convert("RGB").resize((PW * S, PH * S), Image.LANCZOS)
 
 
 def phone(img, d, take, i):
     d.rounded_rectangle(R(PX - BEZ - 3, PY - BEZ + 8, PX + PW + BEZ + 3, PY + PH + BEZ + 14), radius=(RAD + 4) * S, fill=P["SHADOW"])
-    d.rounded_rectangle(R(PX - BEZ, PY - BEZ, PX + PW + BEZ, PY + PH + BEZ), radius=RAD * S, fill=P["INK"])
+    d.rounded_rectangle(R(PX - BEZ, PY - BEZ, PX + PW + BEZ, PY + PH + BEZ), radius=RAD * S, fill=P.get("BEZEL", P["INK"]))
     img.paste(take.shot(i), (PX * S, PY * S), take.mask)
     m = take.meta[i]
     # The finger: a soft dot where the card is held (fades in and out over 4 frames).
@@ -67,13 +80,13 @@ def phone(img, d, take, i):
     if a > 0:
         x, y = PX + m["x"] * PW / 390, PY + m["y"] * PH / 844
         dot = Image.new("RGBA", img.size, (0, 0, 0, 0)); dd = ImageDraw.Draw(dot)
-        dd.ellipse(R(x - 25, y - 25, x + 25, y + 25), fill=(35, 26, 22, int(34 * a)), outline=(255, 255, 255, int(240 * a)), width=3 * S)
+        dd.ellipse(R(x - 25, y - 25, x + 25, y + 25), fill=(*P.get("DOT", (35, 26, 22)), int(34 * a)), outline=(255, 255, 255, int(240 * a)), width=3 * S)
         img.paste(dot, (0, 0), dot)
 
 
 def bubble(d, take, t, beat):
     key = SAY_FOR[beat]
-    l1, l2, col, size = SAY[key]
+    l1, l2, col, size = take.say[key]
     since = t - min(take.start[b] for b, k in SAY_FOR.items() if k == key and b in take.start)
     k = max(.05, pop(since, 0, .3)) if since < .3 and key != "a" else 1
     x0, y0, x1, y1 = BUB
@@ -148,7 +161,8 @@ def render(take, out):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "check":
-        check_sheet(Take(sys.argv[2]), sys.argv[3])
+    a = sys.argv[1:]
+    if a[0] == "check":
+        use_theme(a[3] if len(a) > 3 else "chai"); check_sheet(Take(a[1]), a[2])
     else:
-        render(Take(sys.argv[1]), sys.argv[2])
+        use_theme(a[2] if len(a) > 2 else "chai"); render(Take(a[0]), a[1])
