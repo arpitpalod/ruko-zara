@@ -340,21 +340,13 @@ def test_savings_always_on_top(page):
     assert page.locator('[data-testid="savings-header"] >> visible=true').count() >= 2, "no savings on New request"
 
 
-def test_post_button_on_top_of_feed(page):
-    """Feed: a 'Post a request' button in the savings header, still there after scrolling (19 Nov). Since
-    2 Dec it sits in the one top row, so it says just "Post"."""
+def test_no_post_button_on_top(page):
+    """5 Dec, Arpit: no Post button in the top row (the ⊕ tab below already posts); the tab still opens the form."""
     open_app(page, "English")
     home_ready(page)
-    page.mouse.move(195, 500)
-    page.mouse.wheel(0, 800)
-    page.wait_for_timeout(400)
-    btn = page.get_by_test_id("post-button")
-    assert btn.is_visible(), "post button scrolled away"
-    assert btn.inner_text().strip() == "Post", btn.inner_text()
-    btn.click()
+    assert page.get_by_test_id("post-button").count() == 0
+    page.get_by_test_id("tab-new").click()
     page.get_by_text("What do you want to buy?").wait_for()
-    assert page.locator('[data-testid="post-button"] >> visible=true').count() <= 1, "post button also on New request"
-
 
 
 def test_did_you_buy_it(page):

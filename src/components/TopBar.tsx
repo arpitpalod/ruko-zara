@@ -4,17 +4,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { inr } from '../lib/format';
 import { useT } from '../lib/i18n';
 import { useSavings } from '../lib/savings';
-import { M, R, T } from '../lib/theme';
-import { CirclePlus } from './Icon';
+import { M, T } from '../lib/theme';
 import { LanguageButton } from './LanguageButton';
 import { BagMark, isDevSite } from './Logo';
-import { Button } from './ui';
 
 /**
  * One row on top of Feed and New request (2 Dec, Arpit: the logo row and the savings row merged, so the
- * cards get the room): the bag, how much you've saved (tap: Profile), Post (Feed only), language.
+ * cards get the room): the bag, how much you've saved (tap: Profile), dark/light, language. No Post button
+ * since 5 Dec (Arpit: "we already have one button down there", the ⊕ tab).
  */
-export function TopBar({ post }: { post?: boolean }) {
+export function TopBar() {
   const { t } = useT();
   const saved = useSavings();
   const insets = useSafeAreaInsets();
@@ -40,17 +39,6 @@ export function TopBar({ post }: { post?: boolean }) {
           </View>
         </Pressable>
         <View style={s.right}>
-          {post ? (
-            <Button
-              label={t('save.postShort')}
-              icon={CirclePlus}
-              onPress={() => router.push('/new')}
-              colors={{ bg: M.post, fg: M.onPost }}
-              style={s.post}
-              hitSlop={8}
-              testID="post-button"
-            />
-          ) : null}
           <LanguageButton />
         </View>
       </View>
@@ -66,5 +54,4 @@ const s = StyleSheet.create({
   label: { ...T.labelMedium, color: M.onTopBarVariant },
   dev: { fontSize: 10, fontWeight: '800', color: M.onTopBarVariant, letterSpacing: 0.5 },
   amt: { ...T.titleLarge, fontWeight: '800', color: M.topBarAccent, lineHeight: 24 },
-  post: { minHeight: 40, paddingHorizontal: 14, borderRadius: R.full },
 });

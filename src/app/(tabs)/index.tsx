@@ -93,7 +93,7 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1 }}>
-      <TopBar post />
+      <TopBar />
       <View style={[s.page, { paddingBottom: tabSpace }]}>
         <UpdateBanner />
         {left !== null && left <= 5 ? (
