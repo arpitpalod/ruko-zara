@@ -185,7 +185,12 @@ export function Deck({
     failed.current = null;
     const card = deck?.[i];
     if (card?.kind === 'turn') return track('nudge_ask', { action: 'not_now', via: 'deck' });
-    if (card?.kind === 'learn') return markLearned(); // practice: no vote
+    if (card?.kind === 'learn') {
+      markLearned(); // practice: no vote
+      setLearn(false); // and not again if the deck is dealt anew
+      nudgesLeft.current = 3;
+      return;
+    }
     if (card?.kind !== 'arzi') return;
     const v: Verdict = side === 'right' ? 'approve' : 'reject';
     track('vote_open', { side: side === 'right' ? 'yes' : 'no', via: 'deck', reason: reason !== null });
@@ -318,8 +323,9 @@ export function Deck({
       </SwipeCard>
     );
 
-  // The practice card shows the moves once by itself (Arpit: "B with a hint of A"): it leans right with Buy
-  // it's reasons, comes back, leans left, comes back. A finger on the card stops it.
+  // The practice card shows the moves by itself (Arpit: "B with a hint of A"): it leans right with Buy it's
+  // reasons, comes back, leans left, comes back; again after 5 s untouched, three times at most. A finger on
+  // the card stops it.
   const grabbed = useRef(false);
   const learnTop = !decide && slot?.kind === 'learn' && !!stageH;
   useEffect(() => {
@@ -331,15 +337,33 @@ export function Deck({
       [700, 'left'],
       [1600, 'escape'],
     ];
-    let at = 0;
-    const timers = steps.map(([wait, k]) => {
-      at += wait;
-      return setTimeout(() => {
-        if (!grabbed.current) ctl.current?.key?.(k);
-      }, at);
-    });
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let wait = 0;
+    for (let run = 0; run < 3; run++, wait += 5000 - 900)
+      for (const [d, k] of steps) {
+        wait += d;
+        timers.push(
+          setTimeout(() => {
+            if (!grabbed.current) ctl.current?.key?.(k);
+          }, wait),
+        );
+      }
     return () => timers.forEach(clearTimeout);
   }, [learnTop, deal]);
+
+  // And then (Arpit: "nudge by moving the card as well"): the first 3 real cards after the practice card
+  // wiggle once if left untouched for 5 s.
+  const nudgesLeft = useRef(0);
+  const realTop = !decide && slot?.kind === 'arzi' && !!stageH ? `${deal}-${at}-${again}` : null;
+  useEffect(() => {
+    if (!realTop || nudgesLeft.current <= 0) return;
+    nudgesLeft.current -= 1;
+    grabbed.current = false;
+    const timer = setTimeout(() => {
+      if (!grabbed.current) ctl.current?.nudge?.();
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [realTop]);
 
   const showRound = !!slot && !decide && slot.kind !== 'turn' && !!stageH;
   arrows.current = showRound;

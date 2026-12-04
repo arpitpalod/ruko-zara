@@ -1267,8 +1267,9 @@ def test_card_without_photo_fills_the_card(page):
 
 
 def test_first_timers_get_a_practice_card(page):
-    """4 Dec, Arpit ("B with a hint of A"): new people first get a practice card. It leans right with Buy it's
-    reasons and left with Skip it's by itself, then waits; dragging it counts as no vote; it never comes back."""
+    """4 Dec, Arpit ("B with a hint of A", then "nudge by moving the card as well"): new people first get a
+    practice card. It leans right with Buy it's reasons and left with Skip it's by itself, again if left
+    untouched; dragging it counts as no vote; the next real cards wiggle if left untouched; it never comes back."""
     page.goto(BASE + "/?learn=1")
     page.get_by_text("English", exact=True).click()
     page.get_by_test_id("intro-go").click()
@@ -1281,8 +1282,16 @@ def test_first_timers_get_a_practice_card(page):
     page.get_by_text("Worth the price", exact=True).wait_for(timeout=3000)  # leans right by itself
     page.get_by_text("Wait for a sale", exact=True).wait_for(timeout=4000)  # then left
     page.get_by_text("Wait for a sale", exact=True).wait_for(state="detached", timeout=4000)  # and back
+    page.get_by_text("Worth the price", exact=True).wait_for(timeout=8000)  # untouched: it shows again
     drag_vote(page, "yes", 1, card_id="deck-learn")  # try it, resting on a reason
-    page.get_by_test_id("deck-card").wait_for()
+    card = page.get_by_test_id("deck-card")
+    card.wait_for()
+    page.wait_for_timeout(300)
+    x0, moved = card.bounding_box()["x"], 0
+    for _ in range(45):  # untouched for 5 s, the first real card wiggles once
+        page.wait_for_timeout(150)
+        moved = max(moved, abs(card.bounding_box()["x"] - x0))
+    assert moved > 20, f"the first real card didn't move by itself ({moved:.0f}px)"
     assert page.get_by_test_id("deck-learn").count() == 0
     page.evaluate("async () => { await window.__rzFlush(); await window.__rzFlush(); }")
     assert not [e for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"], "the practice card cast a vote"

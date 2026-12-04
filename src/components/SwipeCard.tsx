@@ -28,6 +28,8 @@ export type SwipeControl = {
   swipe: (side: SwipeSide) => void;
   /** Keyboard (3 Dec, Arpit): returns true when the key did something. */
   key?: (k: SwipeKey) => boolean;
+  /** A small wiggle right then left, to show the card moves (first-timers, 4 Dec). */
+  nudge?: () => void;
 };
 type Pick = { side: SwipeSide; idx: number };
 const HOLD_MS = 330;
@@ -188,6 +190,14 @@ export function SwipeCard({
     setPick({ side: open, idx: next, hover: next < 0 ? null : next });
     return true;
   };
+  const nudge = () => {
+    if (gone.current || shown.current) return;
+    Animated.sequence([
+      Animated.timing(pos, { toValue: { x: far * 0.45, y: 0 }, duration: 260, useNativeDriver: false }),
+      Animated.timing(pos, { toValue: { x: -far * 0.35, y: 0 }, duration: 340, useNativeDriver: false }),
+      Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 6, tension: 70, useNativeDriver: false }),
+    ]).start();
+  };
   if (ctl)
     ctl.current = {
       swipe: (side) => {
@@ -195,6 +205,7 @@ export function SwipeCard({
         decide(side);
       },
       key,
+      nudge,
     };
 
   // Where the reasons go, measured from the card's top: the whole card on the deck; on a tall card, the part
