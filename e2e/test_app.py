@@ -275,12 +275,12 @@ def test_reasons_in_hinglish(page):
     open_app(page, "Hinglish")
     skip_decide(page)
     drag_vote(page, "yes", 0, release=False, rest=False)
-    page.get_by_text("Zaroorat hai", exact=True).wait_for()
+    page.get_by_text(re.compile("Zaroorat hai$")).first.wait_for()
     page.mouse.move(195, 300, steps=10)
     page.mouse.up()
     page.wait_for_timeout(500)
     drag_vote(page, "no", 1, release=False, rest=False)
-    page.get_by_text("Sale ka wait karo", exact=True).wait_for()
+    page.get_by_text(re.compile("Sale ka wait karo$")).first.wait_for()
 
 
 def test_my_requests_has_post_button(page):
@@ -791,24 +791,22 @@ def test_finger_scrolls_the_card_and_swipes_it(browser, server):
     ctx.close()
 
 
-def test_hold_to_pick_saves_only_a_chosen_reason(page):
-    """Passing over a reason picks nothing; resting on it locks it and the stamp says so (1 Dec)."""
+def test_reason_is_picked_instantly(page):
+    """4 Dec, Arpit ("instant"): the reason at the finger's height is picked at once and the stamp says so;
+    moving to another picks that one; letting go votes with it. (Until 4 Dec it needed a ⅓ s rest.)"""
     open_app(page, "English")
     skip_decide(page)
-    # Straight through: reasons show, none is lit, the vote has no reason.
-    drag_vote(page, "yes", 1, release=False, rest=False)
-    assert page.get_by_test_id("reason-locked").count() == 0, "a reason was picked without resting on it"
-    page.mouse.up()
-    page.wait_for_timeout(500)
-    # Rest on "Worth the price": it fills, locks, and the stamp shows it.
-    drag_vote(page, "yes", 1, release=False)
+    drag_vote(page, "yes", 0, release=False, rest=False)
+    assert page.get_by_test_id("reason-locked").inner_text() == "✓ You need it"
+    b = page.get_by_test_id("deck-card").bounding_box()
+    page.mouse.move(b["x"] + b["width"] / 2 + 200, b["y"] + b["height"] * 0.65, steps=6)  # down to the next one
     assert page.get_by_test_id("reason-locked").inner_text() == "✓ Worth the price"
     assert "Worth the price" in page.get_by_test_id("reason-picked").inner_text()  # on the stamp
     page.mouse.up()
     page.wait_for_timeout(500)
     page.evaluate("async () => { await window.__rzFlush(); }")
     cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
-    assert cast == [{"side": "yes", "reason": None}, {"side": "yes", "reason": "worth_price"}], cast
+    assert cast == [{"side": "yes", "reason": "worth_price"}], cast
 
 
 def test_back_button_brings_the_last_arzi_back(page):
@@ -837,10 +835,10 @@ def test_back_button_brings_the_last_arzi_back(page):
 
 def test_letting_go_on_a_reason_votes(page):
     """With the finger on a reason, letting go votes even before the card is a third of the way out
-    (1 Dec); the reason counts only if it was locked."""
+    (1 Dec); since 4 Dec the reason counts without resting on it."""
     open_app(page, "English")
     skip_decide(page)
-    for rest, want in ((True, "need_it"), (False, None)):
+    for rest, want in ((True, "need_it"), (False, "need_it")):
         card = page.get_by_test_id("deck-card")
         b = card.bounding_box()
         x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2

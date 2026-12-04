@@ -11,9 +11,9 @@ import { E, M, R, T } from '../lib/theme';
  *
  * The reason is picked in the same drag (Arpit, 1 Dec: stopping the swipe to ask felt bad; out of six
  * versions tried on dev he chose this one, "rail, hold to pick"). Once the card is a little way out, that
- * side's reasons appear down the edge it's moving to, none lit. Resting the finger at a reason's height for
- * a third of a second fills and locks it (Android buzzes) and the stamp shows it; passing over one picks
- * nothing, so nobody saves a reason they didn't mean. Letting go votes with the locked reason, or none;
+ * side's reasons appear down the edge it's moving to, none lit. Since 4 Dec (Arpit: "instant") the reason at
+ * the finger's height is picked at once (Android buzzes) and the stamp shows it; moving to another reason
+ * picks that one instead; it stays picked until then. Letting go votes with the picked reason, or none;
  * letting go while on a reason votes even if the card isn't a third of the way out yet.
  * Moving back towards the middle clears it. `dragX` mirrors the drag for the buttons and the card behind.
  * Built on React Native's own PanResponder + Animated, so it works the same on the website and Android.
@@ -32,7 +32,6 @@ export type SwipeControl = {
   nudge?: () => void;
 };
 type Pick = { side: SwipeSide; idx: number };
-const HOLD_MS = 330;
 
 export function SwipeCard({
   children,
@@ -264,16 +263,13 @@ export function SwipeCard({
           const was = hover.current?.side === side ? hover.current.idx : null;
           if (!fresh && target === was) return;
           hover.current = target === null ? null : { side, idx: target };
-          if (timer.current) clearTimeout(timer.current);
-          fill.setValue(0);
+          // The reason under the finger is picked at once (4 Dec, Arpit: "instant"; the card only goes when you
+          // let go, so a reason you've dragged to is meant). It stays picked until another one or the middle.
           if (target !== null && !(picked.current?.side === side && picked.current.idx === target)) {
-            Animated.timing(fill, { toValue: 1, duration: HOLD_MS, useNativeDriver: false }).start();
-            timer.current = setTimeout(() => {
-              picked.current = { side, idx: target };
-              buzz();
-              setPick((p) => (p ? { ...p, idx: target } : p));
-            }, HOLD_MS);
+            picked.current = { side, idx: target };
+            buzz();
           }
+          fill.setValue(1);
           setPick({ side, idx: picked.current?.side === side ? picked.current.idx : -1, hover: target });
         },
         onPanResponderRelease: (_, g) => {
