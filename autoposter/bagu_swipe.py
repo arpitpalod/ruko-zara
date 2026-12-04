@@ -4,7 +4,7 @@ phone, with Bagu standing on the phone and saying the app's own practice-card li
 python3 bagu_swipe.py <frames_dir> out.mp4 [chai|appdark]      python3 bagu_swipe.py check <frames_dir> out.png [chai|appdark]
 
 <frames_dir> comes from swipe_record.py: f0000.jpg... (780x1688, 30 fps) and meta.json (per frame x, y, down,
-beat, x/y in the app's 390x844 points; which side each swipe went; Bagu's face after each). It is a
+beat, x/y in the app's 390x844 points; which side each swipe went; Bagu's face after each; the language). It is a
 frame-by-frame capture of a local build of the app (the built-in sample backend) whose deck was set to three of
 the live example arzi. "appdark" is the page look for a take recorded in the app's dark mode.
 Beats: a (first card) | b (first swipe) | c, d (second swipe) | e, f (third swipe, reason lower down) | g ("Ab
@@ -20,12 +20,15 @@ PX, PY, PW, PH = 120, 212, 480, 1039          # the phone's screen on the 720x12
 BEZ, RAD = 7, 44
 BX, BY, BR = 152, 123, 58                      # Bagu, feet on the phone's top edge
 BUB = (232, 76, 668, 190)                      # his speech bubble
-# What Bagu says, by beat: the practice card's own words (src/lib/i18n.tsx, learn.*).
-SIDE = {-1: ("Left khincho:", "Rehne de", "NO", 46), 1: ("Right khincho:", "Le le", "YES", 46)}
-SAY = {
-    "a": ("Log poochte hain:", "kya main ye khareedun?", "TXT", 33),
-    "f": ("Khinchte hue", "wajah bhi chuno", "TXT", 36),
-    "g": ("Ab tumhari baari.", "Apni arzi daalo", "ACC", 36),
+# What Bagu says, by language: the practice card's own words (src/lib/i18n.tsx, learn.*), and the end card.
+LANGS = {
+    "hinglish": dict(a=("Log poochte hain:", "kya main ye khareedun?"), left=("Left khincho:", "Rehne de"),
+                     right=("Right khincho:", "Le le"), f=("Khinchte hue", "wajah bhi chuno"),
+                     g=("Ab tumhari baari.", "Apni arzi daalo"), tag=("Khareedne se pehle", "janta se pooch lo."),
+                     ask=("Le le", "  ya  ", "Rehne de?")),
+    "en": dict(a=("People ask:", "should I buy this?"), left=("Drag left:", "Skip it"), right=("Drag right:", "Buy it"),
+               f=("While dragging,", "pick a reason too"), g=("Your turn.", "Post your own"),
+               tag=("Ask the crowd", "before you buy."), ask=("Buy it", "  or  ", "Skip it?")),
 }
 SAY_FOR = {"a": "a", "b": "b", "b-off": "b", "c": "d", "d": "d", "d-off": "d", "e": "f", "f": "f", "f-off": "f", "g": "g"}
 FADE, END = .35, 3.4
@@ -42,7 +45,10 @@ class Take:
         if isinstance(m, list):  # the first take (4 Dec, light) was saved as a bare list of frames
             m = dict(frames=m, sides={"b": -1, "d": 1, "f": 1}, faces={"b": "khush", "b-off": "maza", "d": "dil", "e": "ghabraya", "f": "arre"})
         self.meta, fc = m["frames"], m["faces"]
-        self.say = {**SAY, "b": SIDE[m["sides"]["b"]], "d": SIDE[m["sides"]["d"]]}
+        L = self.L = LANGS[m.get("lang", "hinglish")]
+        side = lambda v: (*L["left"], "NO", 46) if v < 0 else (*L["right"], "YES", 46)
+        self.say = {"a": (*L["a"], "TXT", 33), "b": side(m["sides"]["b"]), "d": side(m["sides"]["d"]),
+                    "f": (*L["f"], "TXT", 36), "g": (*L["g"], "ACC", 36)}
         self.n = len(self.meta)
         self.dur = self.n / FPS
         self.start = {}
@@ -100,7 +106,7 @@ def bubble(d, take, t, beat):
         text(d, l2, cx, cy + (36 if size > 40 else 31), size, P[col], 900, maxw=x1 - x0 - 36)
 
 
-def end_card(img, d, t):
+def end_card(img, d, t, L):
     f, pulse = face_track([(0, "logo"), (.7, "awake"), (1.25, "khush")], t)
     r = 110 * out_back(clamp(t / .45))
     if r > 2:
@@ -109,11 +115,11 @@ def end_card(img, d, t):
     k = pop(t, .2)
     if k > .05:
         d.text((360 * S, 716 * S), "ruko zara", font=wordmark(112 * min(k, 1.06)), fill=P["TXT"], anchor="ms")
-    text(d, "Khareedne se pehle", 360, 826, 50, P["TXT2"], 700, scale=pop(t, .4))
-    text(d, "janta se pooch lo.", 360, 892, 50, P["TXT2"], 700, scale=pop(t, .4))
+    text(d, L["tag"][0], 360, 826, 50, P["TXT2"], 700, scale=pop(t, .4))
+    text(d, L["tag"][1], 360, 892, 50, P["TXT2"], 700, scale=pop(t, .4))
     k = pop(t, .7)
     if k > .05:
-        parts = [("Le le", P["YES"]), ("  ya  ", P["TXT2"]), ("Rehne de?", P["NO"])]
+        parts = [(L["ask"][0], P["YES"]), (L["ask"][1], P["TXT2"]), (L["ask"][2], P["NO"])]
         f_ = font(900, 46 * min(k, 1.05))
         x = 360 * S - sum(d.textlength(s_, font=f_) for s_, _ in parts) / 2
         for s_, col in parts:
@@ -123,7 +129,7 @@ def end_card(img, d, t):
 def scene(take, t):
     img = Image.new("RGB", (W * S, H * S), P["BG"]); d = ImageDraw.Draw(img)
     if t >= take.dur + FADE:
-        end_card(img, d, t - take.dur - FADE); return img
+        end_card(img, d, t - take.dur - FADE, take.L); return img
     i = min(int(t * FPS), take.n - 1)
     phone(img, d, take, i)
     d = ImageDraw.Draw(img)

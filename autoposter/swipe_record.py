@@ -1,6 +1,6 @@
 """Records the app for bagu_swipe.py: one screenshot per frame (30 fps) while cards are dragged, with the page's
 clock stepped by hand so every animation lands on a frame.
-python3 swipe_record.py <take> <build_dir> <out_dir>      take = light | dark (TAKES below)
+python3 swipe_record.py <take> <build_dir> <out_dir>      take = light | dark | dark-en (TAKES below)
 
 Needs a local build of the app whose sample backend shows the arzi you want (no photos, no brands):
   1. In the app repo, in src/lib/mockApi.ts just before "let seq = 100;", empty `rows`, `votes` and `comments`
@@ -8,7 +8,7 @@ Needs a local build of the app whose sample backend shows the arzi you want (no 
   2. npx expo export --platform web --output-dir <build_dir> ; git checkout src/lib/mockApi.ts
 Reason pills only exist once the card is about a third of the way across, so each swipe goes sideways first,
 then looks up where its pill is. clock.pause_at needs a datetime (a plain number is read as seconds).
-Writes f0000.jpg... and meta.json: {frames: [{x, y, down, beat}], sides: {beat: -1|1}, faces: {beat: face}}."""
+Writes f0000.jpg... and meta.json: {frames: [{x, y, down, beat}], sides: {beat: -1|1}, faces: {beat: face}, lang}."""
 import datetime, functools, http.server, json, os, sys, threading
 from playwright.sync_api import sync_playwright
 
@@ -23,6 +23,10 @@ TAKES = {
                  swipes=[(1, "Zaroorat hai", "b", 1.0, 345, None), (-1, "Sasta option hai", "d", 1.0, 526, (85, 526)),
                          (1, "Treat banta hai", "f", .8, 537, (302, 628))],
                  faces={"b": "khush", "d": "maza", "f": "dil"}),
+    "dark-en": dict(theme="dark", lang="en",
+                    swipes=[(1, "Worth the price", "b", 1.0, 478, (312, 478)), (-1, "Cheaper option exists", "d", 1.0, 526, (95, 526)),
+                            (1, "Treat yourself", "f", .8, 537, (302, 628))],
+                    faces={"b": "dil", "d": "khush", "e": "ghabraya", "f": "arre"}),
 }
 take, DIST, OUT = TAKES[sys.argv[1]], sys.argv[2], sys.argv[3].rstrip("/") + "/"
 os.makedirs(OUT, exist_ok=True)
@@ -44,7 +48,7 @@ ease = lambda k: k * k * (3 - 2 * k)
 WHERE = """(t) => { const e = [...document.querySelectorAll('div')].filter(e => e.children.length === 0 && e.textContent.trim() === t).pop();
   if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }"""
 # Straight to the deck: language chosen, interests skipped, practice card done.
-SEEN = {"ruko-zara.lang": "hinglish", "rz.learned": "1", "rz.votesCast": "6", "ruko-zara.interests": "[]",
+SEEN = {"ruko-zara.lang": take.get("lang", "hinglish"), "rz.learned": "1", "rz.votesCast": "6", "ruko-zara.interests": "[]",
         "ruko-zara.interests.mode": "skip", "ruko-zara.interests.asked": "1"}
 if take["theme"]: SEEN["rz.theme"] = take["theme"]
 
@@ -100,5 +104,5 @@ with sync_playwright() as p:
     hold(2.4, "g")
     print("cards left:", pg.get_by_test_id("deck-card").count(), "| your-turn card:", pg.get_by_test_id("deck-turn").count())
     b.close()
-json.dump(dict(frames=frames, sides={s[2]: s[0] for s in take["swipes"]}, faces=take["faces"]), open(OUT + "meta.json", "w"))
+json.dump(dict(frames=frames, sides={s[2]: s[0] for s in take["swipes"]}, faces=take["faces"], lang=take.get("lang", "hinglish")), open(OUT + "meta.json", "w"))
 srv.shutdown(); print("frames", n)
