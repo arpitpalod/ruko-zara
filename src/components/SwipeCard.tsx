@@ -45,6 +45,7 @@ export function SwipeCard({
   enterFrom,
   height,
   tall,
+  onGrab,
   testID,
 }: {
   children: ReactNode;
@@ -70,6 +71,8 @@ export function SwipeCard({
    * that's on screen, between the header and the opinion box.
    */
   tall?: boolean;
+  /** A finger has started dragging the card (the practice card stops its own demo). */
+  onGrab?: () => void;
   testID?: string;
 }) {
   const { t } = useT();
@@ -90,8 +93,8 @@ export function SwipeCard({
   const shown = useRef<SwipeSide | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fill = useRef(new Animated.Value(0)).current;
-  const cb = useRef({ onSwipe, onGone, reasons, blocked, onBlocked });
-  cb.current = { onSwipe, onGone, reasons, blocked, onBlocked };
+  const cb = useRef({ onSwipe, onGone, reasons, blocked, onBlocked, onGrab });
+  cb.current = { onSwipe, onGone, reasons, blocked, onBlocked, onGrab };
 
   useEffect(() => {
     dragX?.setValue(0);
@@ -222,6 +225,8 @@ export function SwipeCard({
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
           buzzed.current = false;
+          cb.current.onGrab?.();
+          pos.stopAnimation();
           box.current?.measureInWindow((x: number, y: number, bw: number, bh: number) => {
             frame.current = { x, y, w: bw, h: bh };
             bandNow.current = bandOf(frame.current);

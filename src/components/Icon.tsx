@@ -28,6 +28,7 @@ export { default as Share2 } from 'lucide-react-native/icons/share-2';
 export { default as X } from 'lucide-react-native/icons/x';
 export { default as Vote } from 'lucide-react-native/icons/vote';
 export { default as Check } from 'lucide-react-native/icons/check';
+export { default as Pointer } from 'lucide-react-native/icons/pointer';
 export { default as ShoppingCart } from 'lucide-react-native/icons/shopping-cart';
 export { default as CirclePause } from 'lucide-react-native/icons/circle-pause';
 export { default as MessageCircle } from 'lucide-react-native/icons/message-circle';

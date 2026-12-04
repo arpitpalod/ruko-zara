@@ -54,6 +54,7 @@ def page(browser, server):
     """A fresh phone-sized browser (no saved language, no saved login) for every test."""
     ctx = browser.new_context(user_agent=IPHONE_UA, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     ctx.add_init_script("window.__shared = []; navigator.share = (d) => { window.__shared.push(d); return Promise.resolve(); };")
+    ctx.add_init_script(LEARNED)
     pg = ctx.new_page()
     errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -61,6 +62,10 @@ def page(browser, server):
     yield pg
     ctx.close()
     assert not errors, f"JavaScript errors on the page: {errors[:3]}"
+
+
+# The practice card (4 Dec) comes first for new people; tests start past it unless the address has ?learn=1.
+LEARNED = "if (!/[?&]learn=1/.test(location.search)) try { localStorage.setItem('rz.learned', '1'); } catch (e) {}"
 
 
 def open_app(page, language="English"):
@@ -90,10 +95,10 @@ def deck_vote(page, side="yes", reason=None):
     page.wait_for_timeout(450)  # the card flies off
 
 
-def drag_vote(page, side="yes", idx=0, release=True, rest=True):
+def drag_vote(page, side="yes", idx=0, release=True, rest=True, card_id="deck-card"):
     """Drag the top card that way slowly to reason `idx` on the rail; `rest` holds there long enough to
     lock it (1 Dec: only a reason rested on counts). Let go to vote."""
-    card = page.get_by_test_id("deck-card")
+    card = page.get_by_test_id(card_id)
     b = card.bounding_box()
     n = 3 if side == "yes" else 4
     x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2

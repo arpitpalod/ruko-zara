@@ -12,11 +12,13 @@ import { openLogin } from '../lib/session';
 import { M, R, T } from '../lib/theme';
 import { takeDeckNote } from '../lib/deckNote';
 import { holdKeyboard } from '../lib/keepKeyboard';
+import { learnForced, markLearned, needsLearning } from '../lib/learn';
 import { track, trackOnce } from '../lib/track';
 import type { Comment, FeedItem, Outcome, Verdict } from '../lib/types';
 import { ArziView } from './ArziView';
 import { DecideCard } from './FeedNudges';
-import { CirclePlus, MessageCircle, Undo2, type LucideIcon } from './Icon';
+import { Check, CirclePlus, MessageCircle, Pointer, Undo2, X, type LucideIcon } from './Icon';
+import { BagMark } from './Logo';
 import { cardStyle, SwipeCard, type SwipeControl, type SwipeKey, type SwipeSide } from './SwipeCard';
 import { Button } from './ui';
 import { RoundVote } from './VoteControls';
@@ -30,7 +32,7 @@ import { RoundVote } from './VoteControls';
  * posted, "Did you buy it?" comes first. The card fills the space the phone actually has (measured, not
  * guessed: browsers on iPhone leave much less than the screen) and ✕ / ✓ float on its bottom edge.
  */
-type Slot = { kind: 'arzi'; r: FeedItem } | { kind: 'turn' };
+type Slot = { kind: 'arzi'; r: FeedItem } | { kind: 'turn' } | { kind: 'learn' };
 const TURN_AFTER = 3;
 const PEEK = 12; // how much of the next card shows under this one
 const BTN = 64;
@@ -119,8 +121,14 @@ export function Deck({
     }, []),
   );
 
+  // First time on this phone and no votes yet: a practice card comes first (4 Dec, Arpit).
+  const [learn, setLearn] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!rows) return;
+    needsLearning().then(setLearn, () => setLearn(false));
+  }, []);
+
+  useEffect(() => {
+    if (!rows || learn === null) return;
     const t0 = Date.now();
     const score = new Map(rows.map((r) => [r.id, trendScore(r, t0)]));
     // Your own arzi too (2 Dec, Arpit: askers can vote on their own; it counts like any vote).
@@ -133,6 +141,7 @@ export function Deck({
     if (waiting && same(waiting, fresh.map((r) => r.id))) return;
     const cards: Slot[] = fresh.map((r) => ({ kind: 'arzi', r }));
     cards.splice(Math.min(TURN_AFTER, cards.length), 0, { kind: 'turn' });
+    if (learn && (learnForced() || !rows.some((r) => r.my_vote))) cards.unshift({ kind: 'learn' });
     setDeck(cards);
     setHistory([]);
     setRevote(null);
@@ -140,7 +149,7 @@ export function Deck({
     setAt(0);
     trackOnce('feed_seen:deck', 'feed_seen', { tab: 'deck', items: todo.length });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version]);
+  }, [version, learn]);
 
   const slot = deck?.[at];
 
@@ -176,6 +185,7 @@ export function Deck({
     failed.current = null;
     const card = deck?.[i];
     if (card?.kind === 'turn') return track('nudge_ask', { action: 'not_now', via: 'deck' });
+    if (card?.kind === 'learn') return markLearned(); // practice: no vote
     if (card?.kind !== 'arzi') return;
     const v: Verdict = side === 'right' ? 'approve' : 'reject';
     track('vote_open', { side: side === 'right' ? 'yes' : 'no', via: 'deck', reason: reason !== null });
@@ -276,18 +286,21 @@ export function Deck({
       <SwipeCard
         key={`${deal}-${at}-${again}`}
         height={cardH}
-        labels={slot.kind === 'arzi'}
+        labels={slot.kind !== 'turn'}
         dragX={dragX}
         ctl={ctl}
-        reasons={slot.kind === 'arzi' ? labels : undefined}
+        reasons={slot.kind !== 'turn' ? labels : undefined}
+        onGrab={() => (grabbed.current = true)}
         blocked={slot.kind === 'arzi' && guestOut && revote?.i !== at}
         enterFrom={revote?.i === at ? (revote.v === 'approve' ? 'right' : 'left') : undefined}
         onBlocked={() => openLogin()}
         onSwipe={(side, reason) => onSwipe(at, side, reason)}
         onGone={() => gone(at)}
-        testID={slot.kind === 'arzi' ? 'deck-card' : 'deck-turn'}
+        testID={slot.kind === 'arzi' ? 'deck-card' : slot.kind === 'learn' ? 'deck-learn' : 'deck-turn'}
       >
-        {slot.kind === 'turn' ? (
+        {slot.kind === 'learn' ? (
+          <Learn />
+        ) : slot.kind === 'turn' ? (
           <Turn item={item} setItem={setItem} onAsk={askMine} onLater={() => ctl.current?.swipe('left')} />
         ) : (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
@@ -305,7 +318,30 @@ export function Deck({
       </SwipeCard>
     );
 
-  const showRound = !!slot && !decide && slot.kind === 'arzi' && !!stageH;
+  // The practice card shows the moves once by itself (Arpit: "B with a hint of A"): it leans right with Buy
+  // it's reasons, comes back, leans left, comes back. A finger on the card stops it.
+  const grabbed = useRef(false);
+  const learnTop = !decide && slot?.kind === 'learn' && !!stageH;
+  useEffect(() => {
+    if (!learnTop) return;
+    grabbed.current = false;
+    const steps: [number, SwipeKey][] = [
+      [900, 'right'],
+      [1600, 'escape'],
+      [700, 'left'],
+      [1600, 'escape'],
+    ];
+    let at = 0;
+    const timers = steps.map(([wait, k]) => {
+      at += wait;
+      return setTimeout(() => {
+        if (!grabbed.current) ctl.current?.key?.(k);
+      }, at);
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [learnTop, deal]);
+
+  const showRound = !!slot && !decide && slot.kind !== 'turn' && !!stageH;
   arrows.current = showRound;
   return (
     <View style={s.wrap}>
@@ -319,7 +355,7 @@ export function Deck({
           >
             {/* Its content shows only as the top card leaves, so it never shows through around the buttons. */}
             <Animated.View style={{ flex: 1, opacity: ghostShow }}>
-              {!behind ? <Done height={cardH} bare /> : behind.kind === 'turn' ? <Turn item={item} /> : <ArziView r={behind.r} photoH={photoH} deck />}
+              {!behind ? <Done height={cardH} bare /> : behind.kind === 'turn' ? <Turn item={item} /> : behind.kind === 'learn' ? <Learn /> : <ArziView r={behind.r} photoH={photoH} deck />}
             </Animated.View>
           </Animated.View>
         ) : null}
@@ -383,6 +419,32 @@ function SmallBtn({ icon: I, color, label, onPress, testID }: { icon: LucideIcon
 }
 
 /** "Your turn": what are you about to buy? Typed here, carried into the New request form. */
+/** The practice card: what Ruko Zara is and how to vote, learnt by doing it once. Counts as no vote. */
+function Learn() {
+  const { t } = useT();
+  const row = (I: LucideIcon, color: string, text: string) => (
+    <View style={s.learnRow}>
+      <View style={[s.learnIcon, { borderColor: color }]}>
+        <I size={20} color={color} strokeWidth={2.75} />
+      </View>
+      <Text style={s.learnT}>{text}</Text>
+    </View>
+  );
+  return (
+    <View style={s.learn} testID="learn-card">
+      <BagMark size={48} />
+      <Text style={s.learnTitle}>{t('learn.title')}</Text>
+      <Text style={s.learnWhat}>{t('learn.what')}</Text>
+      <View style={s.learnRows}>
+        {row(Check, M.yes, t('learn.right', { v: t('card.yes') }))}
+        {row(X, M.no, t('learn.left', { v: t('card.no') }))}
+        {row(Pointer, M.primary, t('learn.reason'))}
+      </View>
+      <Text style={s.learnNote}>{t('learn.practice')}</Text>
+    </View>
+  );
+}
+
 function Turn({ item, setItem, onAsk, onLater }: { item: string; setItem?: (v: string) => void; onAsk?: () => void; onLater?: () => void }) {
   const { t } = useT();
   return (
@@ -422,6 +484,14 @@ function Done({ height, bare }: { height: number; bare?: boolean }) {
 }
 
 const s = StyleSheet.create({
+  learn: { flex: 1, justifyContent: 'center', paddingHorizontal: 26, paddingVertical: 24, gap: 14 },
+  learnTitle: { ...T.headline, color: M.onSurface, marginTop: 4 },
+  learnWhat: { ...T.bodyLarge, fontSize: 18, lineHeight: 26, color: M.onSurface },
+  learnRows: { gap: 14, marginTop: 6 },
+  learnRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  learnIcon: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  learnT: { ...T.bodyLarge, fontSize: 17, lineHeight: 24, color: M.onSurface, flex: 1 },
+  learnNote: { ...T.bodySmall, color: M.onSurfaceVariant, marginTop: 6 },
   wrap: { flex: 1, gap: 6 },
   err: { ...T.body, color: M.no, textAlign: 'center' },
   abs: { position: 'absolute', top: 0, left: 0, right: 0 },

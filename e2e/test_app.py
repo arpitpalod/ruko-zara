@@ -1,7 +1,7 @@
 import json
 import re
 
-from conftest import BASE, IPHONE_UA, deck_vote, drag_vote, home_ready, open_app, open_profile, open_top_arzi, skip_decide
+from conftest import BASE, IPHONE_UA, LEARNED, deck_vote, drag_vote, home_ready, open_app, open_profile, open_top_arzi, skip_decide
 
 
 def test_language_picker_english(page):
@@ -757,6 +757,7 @@ def test_home_is_the_deck(page):
 def test_finger_scrolls_the_card_and_swipes_it(browser, server):
     """On a phone: up-down scrolls inside the card, sideways is the vote (iPhone Chrome size, 1 Dec)."""
     ctx = browser.new_context(viewport={"width": 393, "height": 662}, has_touch=True, is_mobile=True)
+    ctx.add_init_script(LEARNED)
     page = ctx.new_page()
     page.goto(BASE + "/")
     page.get_by_text("English", exact=True).click()
@@ -958,6 +959,7 @@ def test_arzi_page_scrolls_with_the_keyboard_up(browser, server):
     """2 Dec, Arpit: with the keyboard up (opinions button) the arzi page must scroll, keyboard staying up.
     While typing, the page itself and the app are sized to the visible part, so a drag reaches the arzi."""
     ctx = browser.new_context(user_agent=IPHONE_UA, viewport={"width": 393, "height": 662}, has_touch=True, is_mobile=True)
+    ctx.add_init_script(LEARNED)
     ctx.add_init_script(FAKE_KEYBOARD)
     page = ctx.new_page()
     page.goto(BASE + "/")
@@ -1262,3 +1264,31 @@ def test_card_without_photo_fills_the_card(page):
     assert end <= bottom, "the text pushed the card past its bottom"
     size = page.evaluate("() => parseFloat(getComputedStyle([...document.querySelectorAll('[data-testid=arzi-full] div')].find(d => d.textContent.startsWith('5 saal se plan'))).fontSize)")
     assert size in (17 * 1.25, 17 * 1.5), f"text isn't one of the fixed sizes ({size}px)"
+
+
+def test_first_timers_get_a_practice_card(page):
+    """4 Dec, Arpit ("B with a hint of A"): new people first get a practice card. It leans right with Buy it's
+    reasons and left with Skip it's by itself, then waits; dragging it counts as no vote; it never comes back."""
+    page.goto(BASE + "/?learn=1")
+    page.get_by_text("English", exact=True).click()
+    page.get_by_test_id("intro-go").click()
+    page.locator("[data-testid=decide-card],[data-testid=deck-learn]").first.wait_for()
+    if page.get_by_test_id("decide-later").count():
+        page.get_by_test_id("decide-later").click()
+    learn = page.get_by_test_id("deck-learn")
+    learn.get_by_text("Try it").wait_for()
+    assert learn.get_by_text("Drag right: Buy it").count() and learn.get_by_text("Drag left: Skip it").count()
+    page.get_by_text("Worth the price", exact=True).wait_for(timeout=3000)  # leans right by itself
+    page.get_by_text("Wait for a sale", exact=True).wait_for(timeout=4000)  # then left
+    page.get_by_text("Wait for a sale", exact=True).wait_for(state="detached", timeout=4000)  # and back
+    drag_vote(page, "yes", 1, card_id="deck-learn")  # try it, resting on a reason
+    page.get_by_test_id("deck-card").wait_for()
+    assert page.get_by_test_id("deck-learn").count() == 0
+    page.evaluate("async () => { await window.__rzFlush(); await window.__rzFlush(); }")
+    assert not [e for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"], "the practice card cast a vote"
+    page.goto(BASE + "/")
+    home_ready(page)
+    if page.get_by_test_id("decide-later").count():
+        page.get_by_test_id("decide-later").click()
+    page.get_by_test_id("deck-card").wait_for()
+    assert page.get_by_test_id("deck-learn").count() == 0, "the practice card came back"
