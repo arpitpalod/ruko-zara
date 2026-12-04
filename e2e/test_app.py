@@ -220,7 +220,7 @@ def test_reason_comes_with_the_drag(page):
     drag_vote(page, "yes", 1)
     drag_vote(page, "no", 0)
     page.evaluate("async () => { await window.__rzFlush(); }")
-    cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+    cast = [{"side": e["p"]["side"], "reason": e["p"]["reason"]} for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
     assert cast == [{"side": "yes", "reason": "worth_price"}, {"side": "no", "reason": "dont_need"}], cast
 
 
@@ -805,7 +805,7 @@ def test_reason_is_picked_instantly(page):
     page.mouse.up()
     page.wait_for_timeout(500)
     page.evaluate("async () => { await window.__rzFlush(); }")
-    cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+    cast = [{"side": e["p"]["side"], "reason": e["p"]["reason"]} for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
     assert cast == [{"side": "yes", "reason": "worth_price"}], cast
 
 
@@ -825,7 +825,7 @@ def test_back_button_brings_the_last_arzi_back(page):
     deck_vote(page, "yes")  # same way again: the reason stays
     deck_vote(page, "yes")  # iPhone again: changed to Buy it
     page.evaluate("async () => { await window.__rzFlush(); }")
-    cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+    cast = [{"side": e["p"]["side"], "reason": e["p"]["reason"]} for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
     assert cast[-2:] == [{"side": "yes", "reason": "need_it"}, {"side": "yes", "reason": None}], cast
     open_profile(page, "Results")
     page.get_by_text("You voted (2) · still open").wait_for()  # two arzi, not four votes
@@ -851,7 +851,7 @@ def test_letting_go_on_a_reason_votes(page):
         page.mouse.up()
         page.wait_for_timeout(500)
         page.evaluate("async () => { await window.__rzFlush(); }")
-        cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+        cast = [{"side": e["p"]["side"], "reason": e["p"]["reason"]} for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
         assert cast and cast[-1] == {"side": "yes", "reason": want}, cast
     assert len(cast) == 2
 
@@ -1220,7 +1220,7 @@ def test_arrow_keys_vote_on_a_computer(page):
     page.wait_for_timeout(700)
     assert card.inner_text() != nxt, "← ← didn't vote"
     page.evaluate("async () => { await window.__rzFlush(); await window.__rzFlush(); }")
-    cast = [e["p"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+    cast = [{"side": e["p"]["side"], "reason": e["p"]["reason"]} for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
     assert [(c.get("side"), c.get("reason")) for c in cast[-2:]] == [("yes", "worth_price"), ("no", None)], cast[-2:]
     # Typing somewhere (the opinion box on an arzi page) never votes.
     page.get_by_test_id("deck-opinions").click()
@@ -1302,3 +1302,37 @@ def test_first_timers_get_a_practice_card(page):
         page.get_by_test_id("decide-later").click()
     page.get_by_test_id("deck-card").wait_for()
     assert page.get_by_test_id("deck-learn").count() == 0, "the practice card came back"
+
+
+def test_event_log_covers_the_new_steps(page):
+    """4 Dec, Arpit ("log this and everything you can"): the practice card, how each vote was cast, the
+    "Did you buy it?" answer, arzi page opens and tabs reach the event log."""
+    page.goto(BASE + "/?learn=1")
+    page.get_by_text("English", exact=True).click()
+    page.get_by_test_id("intro-go").click()
+    page.locator("[data-testid=decide-card],[data-testid=deck-learn]").first.wait_for()
+    if page.get_by_test_id("decide-later").count():
+        page.get_by_test_id("decide-later").click()
+    page.get_by_test_id("deck-learn").wait_for()
+    page.get_by_test_id("deck-yes").click()  # practice card, by button
+    page.get_by_test_id("deck-card").wait_for()
+    page.wait_for_timeout(500)
+    drag_vote(page, "no", 1)  # a real vote by dragging, with a reason
+    deck_vote(page, "yes")  # and one by button
+    page.get_by_test_id("deck-card").get_by_test_id("deck-open-card").click()  # open the next arzi
+    page.get_by_test_id("arzi-card").wait_for()
+    page.go_back()
+    page.get_by_test_id("tab-mine").click()
+    page.wait_for_timeout(500)
+    page.evaluate("async () => { await window.__rzFlush(); await window.__rzFlush(); }")
+    ev = page.evaluate("window.__rzEvents || []")
+    names = [e["n"] for e in ev]
+    for n in ("learn_shown", "learn_done", "decide_answer", "arzi_open", "tab_open"):
+        assert n in names, (n, names)
+    done = next(e["p"] for e in ev if e["n"] == "learn_done")
+    assert done["how"] == "button" and done["side"] == "yes" and done["reason"] is False, done
+    assert next(e["p"] for e in ev if e["n"] == "decide_answer") == {"answer": "later"}
+    assert next(e["p"] for e in ev if e["n"] == "arzi_open") == {"from": "app"}
+    cast = [e["p"] for e in ev if e["n"] == "vote_cast"]
+    assert [(c["side"], c.get("via"), c["reason"]) for c in cast] == [("no", "drag", "wait_sale"), ("yes", "button", None)], cast
+    assert {"tab": "mine"} in [e["p"] for e in ev if e["n"] == "tab_open"]

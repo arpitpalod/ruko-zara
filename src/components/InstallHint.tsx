@@ -2,6 +2,7 @@ import { Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { useT } from '../lib/i18n';
 import { ANDROID_APK, openLink } from '../lib/legal';
 import { M, T } from '../lib/theme';
+import { track } from '../lib/track';
 
 /**
  * Web only: Android visitors get the app download link; iPhone visitors get the Add-to-Home-Screen tip.
@@ -15,7 +16,15 @@ export function InstallHint({ android = false }: { android?: boolean }) {
   const iOS = /iPhone|iPad|iPod/i.test(ua);
   const standalone = typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches;
   const link = (
-    <Pressable onPress={() => openLink(ANDROID_APK)} style={s.box} accessibilityRole="link" testID="android-link">
+    <Pressable
+      onPress={() => {
+        track('install_tap', { where: 'profile' });
+        openLink(ANDROID_APK);
+      }}
+      style={s.box}
+      accessibilityRole="link"
+      testID="android-link"
+    >
       <Text style={s.link}>{t('web.android')}</Text>
     </Pressable>
   );

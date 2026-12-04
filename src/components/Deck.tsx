@@ -13,7 +13,7 @@ import { M, R, T } from '../lib/theme';
 import { takeDeckNote } from '../lib/deckNote';
 import { holdKeyboard } from '../lib/keepKeyboard';
 import { learnForced, markLearned, needsLearning } from '../lib/learn';
-import { track, trackOnce } from '../lib/track';
+import { noteVote, track, trackOnce } from '../lib/track';
 import type { Comment, FeedItem, Outcome, Verdict } from '../lib/types';
 import { ArziView } from './ArziView';
 import { DecideCard } from './FeedNudges';
@@ -101,6 +101,7 @@ export function Deck({
         const el = document.activeElement as HTMLElement | null;
         if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
         if (!arrows.current) return;
+        via.current = 'key';
         if (ctl.current?.key?.(k)) e.preventDefault();
       };
       window.addEventListener('keydown', onKey);
@@ -186,6 +187,14 @@ export function Deck({
     const card = deck?.[i];
     if (card?.kind === 'turn') return track('nudge_ask', { action: 'not_now', via: 'deck' });
     if (card?.kind === 'learn') {
+      track('learn_done', {
+        how: via.current,
+        side: side === 'right' ? 'yes' : 'no',
+        reason: reason !== null,
+        demos: demos.current,
+        secs: Math.round((Date.now() - learnAt.current) / 1000),
+      });
+      via.current = 'drag';
       markLearned(); // practice: no vote
       setLearn(false); // and not again if the deck is dealt anew
       nudgesLeft.current = 3;
@@ -197,6 +206,8 @@ export function Deck({
     const prev = revote?.i === i ? revote : null;
     setRevote(null);
     const code = reason === null ? (prev && prev.v === v ? prev.reason : null) : reasonsOf(v)[reason];
+    noteVote({ via: via.current, wiggled: wiggled.current, again: !!prev });
+    via.current = 'drag';
     vote(i, prev ? { ...card.r, my_vote: prev.v } : card.r, v, code);
   };
 
@@ -278,6 +289,7 @@ export function Deck({
           <DecideCard
             r={decide}
             onAnswer={(o) => {
+              if (o === null) track('decide_answer', { answer: 'later' });
               answer.current = o;
               ctl.current?.swipe(o === 'skipped' ? 'right' : 'left');
             }}
@@ -295,7 +307,10 @@ export function Deck({
         dragX={dragX}
         ctl={ctl}
         reasons={slot.kind !== 'turn' ? labels : undefined}
-        onGrab={() => (grabbed.current = true)}
+        onGrab={() => {
+          grabbed.current = true;
+          via.current = 'drag';
+        }}
         blocked={slot.kind === 'arzi' && guestOut && revote?.i !== at}
         enterFrom={revote?.i === at ? (revote.v === 'approve' ? 'right' : 'left') : undefined}
         onBlocked={() => openLogin()}
@@ -327,10 +342,18 @@ export function Deck({
   // reasons, comes back, leans left, comes back; and again every 5 s while untouched (Arpit: "keep it
   // moving"). A finger on the card stops it.
   const grabbed = useRef(false);
+  // How a vote is cast, for the event log (4 Dec): a drag unless a button or key said otherwise.
+  const via = useRef<'drag' | 'button' | 'key'>('drag');
+  const demos = useRef(0);
+  const learnAt = useRef(0);
+  const wiggled = useRef(false);
   const learnTop = !decide && slot?.kind === 'learn' && !!stageH;
   useEffect(() => {
     if (!learnTop) return;
     grabbed.current = false;
+    trackOnce('learn_shown', 'learn_shown');
+    learnAt.current = Date.now();
+    demos.current = 0;
     const steps: [number, SwipeKey][] = [
       [900, 'right'],
       [1600, 'escape'],
@@ -344,6 +367,7 @@ export function Deck({
       timer = setTimeout(
         () => {
           if (grabbed.current) return;
+          if (i % steps.length === 0) demos.current += 1;
           ctl.current?.key?.(k);
           i += 1;
           next();
@@ -360,16 +384,24 @@ export function Deck({
   const nudgesLeft = useRef(0);
   const realTop = !decide && slot?.kind === 'arzi' && !!stageH ? `${deal}-${at}-${again}` : null;
   useEffect(() => {
+    wiggled.current = false;
     if (!realTop || nudgesLeft.current <= 0) return;
     nudgesLeft.current -= 1;
     grabbed.current = false;
     const timer = setInterval(() => {
-      if (!grabbed.current) ctl.current?.nudge?.();
+      if (grabbed.current) return;
+      wiggled.current = true;
+      ctl.current?.nudge?.();
     }, 5000);
     return () => clearInterval(timer);
   }, [realTop]);
 
   const showRound = !!slot && !decide && slot.kind !== 'turn' && !!stageH;
+  const empty = !!deck && !slot && !decide;
+  useEffect(() => {
+    if (empty) trackOnce('deck_empty', 'deck_empty', { cards: deck?.length ?? 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [empty]);
   arrows.current = showRound;
   return (
     <View style={s.wrap}>
@@ -410,10 +442,16 @@ export function Deck({
           <View style={[s.round, { top: cardH + PEEK + 4 }]} pointerEvents="box-none">
             <SmallBtn icon={Undo2} color="#D99000" label={t('deck.back')} onPress={history.length ? back : undefined} testID={history.length ? 'deck-back' : undefined} />
             <View style={!showRound ? s.hidden : null} pointerEvents={showRound ? 'auto' : 'none'}>
-              <RoundVote side="left" light dragX={dragX} far={far} size={BTN} onPress={() => ctl.current?.swipe('left')} testID="deck-no" />
+              <RoundVote side="left" light dragX={dragX} far={far} size={BTN} onPress={() => {
+                  via.current = 'button';
+                  ctl.current?.swipe('left');
+                }} testID="deck-no" />
             </View>
             <View style={!showRound ? s.hidden : null} pointerEvents={showRound ? 'auto' : 'none'}>
-              <RoundVote side="right" light dragX={dragX} far={far} size={BTN} onPress={() => ctl.current?.swipe('right')} testID="deck-yes" />
+              <RoundVote side="right" light dragX={dragX} far={far} size={BTN} onPress={() => {
+                  via.current = 'button';
+                  ctl.current?.swipe('right');
+                }} testID="deck-yes" />
             </View>
             <SmallBtn
               icon={MessageCircle}

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LANGS, useT } from '../lib/i18n';
 import { canSwitchTheme, E, M, R, setTheme, T, THEME } from '../lib/theme';
+import { flushSoon, track } from '../lib/track';
 
 /**
  * Dark / light switch (3 Dec, Arpit: "a toggle on top like language"). Shows where you'd go: a moon in
@@ -15,7 +16,10 @@ function ThemeButton() {
   const I = dark ? Sun : Moon;
   return (
     <Pressable
-      onPress={() => setTheme(dark ? 'light' : 'dark')}
+      onPress={() => {
+        track('theme_switch', { to: dark ? 'light' : 'dark' });
+        void flushSoon().finally(() => setTheme(dark ? 'light' : 'dark')); // the switch reloads
+      }}
       style={s.round}
       hitSlop={6}
       accessibilityRole="button"

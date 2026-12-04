@@ -5,7 +5,7 @@ import { timeLeft, verdictText } from '../lib/format';
 import { useT, type Key } from '../lib/i18n';
 import { REASONS, type ReasonCount, type VoteReason } from '../lib/reasons';
 import { E, M, R, T } from '../lib/theme';
-import { track } from '../lib/track';
+import { noteVote, track } from '../lib/track';
 import type { FeedItem, Verdict } from '../lib/types';
 import { Check, X } from './Icon';
 import { VoteResults } from './RequestCard';
@@ -207,6 +207,7 @@ export function VotePanel({
           onClose={() => setPicking(null)}
           onPick={(code) => {
             setPicking(null);
+            noteVote({ via: 'arzi_tap' });
             onVote(r.id, picking === 'right' ? 'approve' : 'reject', code);
           }}
         />

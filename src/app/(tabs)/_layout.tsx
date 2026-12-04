@@ -7,6 +7,7 @@ import { TabIcon, type TabIconName } from '../../components/TabIcon';
 import { useT } from '../../lib/i18n';
 import { TAB_BAR_GAP, TAB_BAR_H, TAB_BAR_W, TAB_HL_H, TAB_HL_W } from '../../lib/tabSpace';
 import { E, M, T } from '../../lib/theme';
+import { trackOnce } from '../../lib/track';
 
 const icon = (name: TabIconName) =>
   function Icon({ focused, color }: { focused: boolean; color: ColorValue }) {
@@ -22,6 +23,9 @@ export default function TabsLayout() {
   const barW = Math.min(TAB_BAR_W, width - 32);
   return (
     <Tabs
+      screenListeners={({ route }) => ({
+        focus: () => trackOnce(`tab:${route.name}`, 'tab_open', { tab: route.name === 'index' ? 'feed' : route.name }),
+      })}
       // The phone's bottom inset is already in the bar's distance from the edge; none inside it.
       safeAreaInsets={{ bottom: 0 }}
       screenOptions={{

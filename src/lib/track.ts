@@ -27,7 +27,24 @@ export type EventName =
   | 'new_field'
   | 'post_sent'
   | 'post_failed'
-  | 'share_tap';
+  | 'share_tap'
+  // 4 Dec (Arpit: "log this and everything you can"); the database accepts these since
+  // supabase/history/003_more_events.sql.
+  | 'learn_shown'
+  | 'learn_done'
+  | 'arzi_open'
+  | 'opinion_sent'
+  | 'opinion_failed'
+  | 'report_sent'
+  | 'block_done'
+  | 'theme_switch'
+  | 'tab_open'
+  | 'decide_answer'
+  | 'deck_empty'
+  | 'install_tap'
+  | 'update_tap'
+  | 'logout'
+  | 'account_deleted';
 
 type Props = Record<string, string | number | boolean | null | undefined>;
 export type TrackEvent = { n: EventName; p: Record<string, string | number | boolean | null> };
@@ -133,6 +150,17 @@ if (Platform.OS === 'web') {
   });
 }
 
+/** How the next vote is being cast (drag, button, key, on the arzi page...), added to its vote_cast event. */
+let nextVote: Props = {};
+export function noteVote(p: Props) {
+  nextVote = p;
+}
+
+/** Sends what's waiting now, but never waits more than `ms` (e.g. before the page reloads). */
+export function flushSoon(ms = 800): Promise<void> {
+  return Promise.race([flush(), new Promise<void>((r) => setTimeout(r, ms))]);
+}
+
 /** A short code for an error, never its text. */
 export function errorCode(e: unknown): string {
   const m = String((e as { message?: string })?.message ?? e ?? '');
@@ -153,12 +181,46 @@ export function withEvents(base: Api): Api {
     ...base,
     async vote(id, v, reason) {
       try {
+        const how = nextVote;
+        nextVote = {};
         await base.vote(id, v, reason);
-        track('vote_cast', { side: v === 'approve' ? 'yes' : 'no', reason: reason ?? null });
+        track('vote_cast', { ...how, side: v === 'approve' ? 'yes' : 'no', reason: reason ?? null });
       } catch (e) {
+        nextVote = {};
         if (errorCode(e) === 'guest_limit') track('guest_limit');
         throw e;
       }
+    },
+    async comment(id, body) {
+      try {
+        await base.comment(id, body);
+        track('opinion_sent');
+      } catch (e) {
+        track('opinion_failed', { code: errorCode(e) });
+        throw e;
+      }
+    },
+    async report(type, id, reason) {
+      await base.report(type, id, reason);
+      track('report_sent', { what: type });
+    },
+    async block(userId) {
+      await base.block(userId);
+      track('block_done');
+    },
+    async setOutcome(id, o) {
+      await base.setOutcome(id, o);
+      track('decide_answer', { answer: o });
+    },
+    async signOut() {
+      const u = await base.signOut();
+      track('logout');
+      return u;
+    },
+    async deleteAccount() {
+      const u = await base.deleteAccount();
+      track('account_deleted');
+      return u;
     },
     async create(r) {
       try {

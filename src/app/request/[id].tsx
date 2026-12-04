@@ -23,11 +23,17 @@ import { requireLogin, useUser, openLogin } from '../../lib/session';
 import { M, R, T } from '../../lib/theme';
 import { REASONS, type ReasonCount, type VoteReason } from '../../lib/reasons';
 import type { Comment, FeedItem, Verdict } from '../../lib/types';
+import { noteVote, track } from '../../lib/track';
 
 /** One arzi: full reason, live votes, and "janta ki raay" (comments). */
 export default function RequestDetail() {
   // comment=1: opened from the deck's opinions button, so the opinion box starts focused.
   const { id, comment } = useLocalSearchParams<{ id: string; comment?: string }>();
+  // Event log (4 Dec): how people reach an arzi page — 💬, a tap in the app, or a shared link.
+  useEffect(() => {
+    if (id) track('arzi_open', { from: comment ? 'comments' : router.canGoBack() ? 'app' : 'link' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
   const user = useUser();
   const own = (uid: string) => !!user.id && uid === user.id;
   const { t, lang } = useT();
@@ -251,6 +257,7 @@ export default function RequestDetail() {
                 dragX={dragX}
                 onSwipe={(side, idx) => {
                   const v: Verdict = side === 'right' ? 'approve' : 'reject';
+                  noteVote({ via: 'arzi_drag' });
                   onVote(r.id, v, idx === null ? null : REASONS[v][idx]);
                 }}
                 testID="arzi-card"

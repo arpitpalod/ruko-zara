@@ -39,7 +39,7 @@ select is((select user_id from private.events where visitor = 'visitor00002'),
 
 -- ── 4 Dec: the new names are kept, and the practice-card report counts them ──
 set local role anon;
-select lives_ok($$select public.track('visitor00004', 'session00004', '[
+select lives_ok($$select public.track('visitor00009', 'session00009', '[
   {"n":"learn_shown","p":{}}, {"n":"learn_done","p":{"how":"drag","side":"yes","reason":true,"demos":2,"secs":9}},
   {"n":"arzi_open","p":{"from":"deck"}}, {"n":"opinion_sent","p":{}}, {"n":"opinion_failed","p":{"code":"abuse"}},
   {"n":"report_sent","p":{"what":"request"}}, {"n":"block_done","p":{}}, {"n":"theme_switch","p":{"to":"dark"}},
@@ -49,8 +49,8 @@ select lives_ok($$select public.track('visitor00004', 'session00004', '[
 select throws_ok($$select * from private.event_learn(now() - interval '1 hour')$$, '42501', null,
   'outsiders cannot read the practice-card report');
 reset role;
-select is((select count(*) from private.events where visitor = 'visitor00004'), 16::bigint, 'all 16 were kept');
-select results_eq($$select what, visitors from private.event_learn(now() - interval '1 hour') where visitors > 0 order by step$$,
+select is((select count(*) from private.events where visitor = 'visitor00009'), 16::bigint, 'all 16 were kept');
+select results_eq($$select what, visitors from private.event_learn(now() - interval '1 hour', now() + interval '1 minute') where visitors > 0 order by step$$,
   $$values ('saw the practice card', 1::bigint), ('finished it', 1::bigint), ('finished it by dragging', 1::bigint),
            ('picked a reason on it', 1::bigint), ('then voted', 1::bigint), ('then voted with a reason', 1::bigint)$$,
   'the practice-card report counts each step');

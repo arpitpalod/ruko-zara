@@ -5,6 +5,7 @@ import { ANDROID_APK, openLink } from '../lib/legal';
 import { useUser } from '../lib/session';
 import { M, R, T } from '../lib/theme';
 import { type UpdateKind, checkUpdate } from '../lib/version';
+import { track } from '../lib/track';
 
 /**
  * Android: "New version ready — tap to update" when a newer APK has been published.
@@ -28,7 +29,7 @@ export function UpdateBanner() {
   if (kind === 'none') return null;
   if (kind === 'update') {
     return (
-      <Pressable onPress={() => openLink(ANDROID_APK)} style={s.box}>
+      <Pressable onPress={() => (track('update_tap'), openLink(ANDROID_APK))} style={s.box}>
         <Text style={s.t}>{t('update.available')}</Text>
       </Pressable>
     );
@@ -38,7 +39,7 @@ export function UpdateBanner() {
       <Text style={s.t}>{t('update.reinstall')}</Text>
       {!user.email ? <Text style={s.sub}>{t('update.reinstallGuest')}</Text> : null}
       <Text style={s.sub}>{t('update.reinstallSteps')}</Text>
-      <Pressable onPress={() => openLink(ANDROID_APK)} style={s.btn} accessibilityRole="button">
+      <Pressable onPress={() => (track('update_tap'), openLink(ANDROID_APK))} style={s.btn} accessibilityRole="button">
         <Text style={s.btnT}>{t('update.download')}</Text>
       </Pressable>
     </View>
