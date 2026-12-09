@@ -4,8 +4,12 @@ import re
 from conftest import BASE, IPHONE_UA, LEARNED, deck_vote, drag_vote, home_ready, open_app, open_profile, open_top_arzi, skip_decide
 
 
-def test_language_picker_english(page):
-    open_app(page, "English")
+def test_english_by_default_no_language_screen(page):
+    """9 Dec, Arpit: no language screen on first open; English until someone changes it."""
+    page.goto(BASE + "/")
+    page.get_by_test_id("intro-go").wait_for()
+    assert page.get_by_text("Choose your language · अपनी भाषा चुनें").count() == 0
+    page.get_by_test_id("intro-go").click()
     page.get_by_label("Profile", exact=True).wait_for()
 
 
@@ -133,7 +137,6 @@ def test_shared_link_skips_language_screen(page):
 def test_first_visit_picks_order_the_feed(page):
     """Language, then "What do you shop for?" in that language; picks come first in the deck, nothing is hidden."""
     page.goto(BASE + "/")
-    page.get_by_text("English", exact=True).click()
     page.get_by_text("What do you shop for?", exact=True).wait_for()
     page.get_by_test_id("intro-Khana").click()
     page.get_by_text("Show my feed", exact=True).click()
@@ -304,7 +307,6 @@ def test_hidden_posts_reach_nobody_but_admins(page):
 def test_admin_hidden_posts_out_of_feed(page):
     """Admins: hidden and banned people's arzi stay out of the feed, on their own page (19 Nov)."""
     page.goto(BASE + "/?admin=1")
-    page.get_by_text("English", exact=True).click()
     page.get_by_test_id("intro-go").click()  # skip "What do you shop for?"
     home_ready(page)
     body = page.inner_text("body")
@@ -322,7 +324,6 @@ def test_admin_hidden_posts_out_of_feed(page):
 def test_savings_always_on_top(page):
     """One constant thing on top of Home and New request: savings, as a slim bar so the deck gets the screen."""
     page.goto(BASE + "/?new=1")  # a brand-new person
-    page.get_by_text("English", exact=True).click()
     page.get_by_test_id("intro-go").click()  # skip "What do you shop for?"
     header = page.get_by_test_id("savings-header")
     header.wait_for()
@@ -379,7 +380,6 @@ def test_still_deciding_asks_only_once(page):
 
 def test_three_interests_go_straight_to_feed(page):
     page.goto(BASE + "/")
-    page.get_by_text("English", exact=True).click()
     for c in ("Gadgets", "Travel", "Health"):
         page.get_by_test_id(f"intro-{c}").click()
     home_ready(page)  # no button press needed
@@ -459,7 +459,6 @@ def test_shared_link_to_a_removed_arzi(page):
 
 def test_third_interest_unticked_in_time_stays(page):
     page.goto(BASE + "/")
-    page.get_by_text("English", exact=True).click()
     for c in ("Gadgets", "Travel", "Health"):
         page.get_by_test_id(f"intro-{c}").click()
     page.get_by_test_id("intro-Health").click()   # changed mind within the half second
@@ -551,7 +550,6 @@ def test_google_that_did_not_finish_reopens_login(page):
     """Back from Google without finishing (e.g. over 5 minutes): login again with a clear message, still a guest."""
     page.add_init_script("sessionStorage.setItem('rz.googleFailed', '1')")
     page.goto(BASE + "/")
-    page.get_by_text("English", exact=True).click()
     page.get_by_text("Google sign-in didn't finish. Please try again.", exact=True).wait_for()
     page.get_by_test_id("google-signin").wait_for()
     assert page.get_by_text("Sign in to post, comment and vote freely", exact=True).count() == 1
@@ -662,7 +660,6 @@ def test_log_out_and_back_in(page):
 
 def test_event_log_follows_the_journey_without_what_was_typed(page):
     page.goto(BASE + "/?src=wa")
-    page.get_by_text("English", exact=True).click()
     page.get_by_test_id("intro-go").click()
     skip_decide(page)
     deck_vote(page, "yes")
@@ -679,7 +676,7 @@ def test_event_log_follows_the_journey_without_what_was_typed(page):
     page.evaluate("async () => { await window.__rzFlush(); await window.__rzFlush(); }")
     ev = page.evaluate("window.__rzEvents || []")
     names = [e["n"] for e in ev]
-    for n in ["app_open", "language_picked", "interests_skipped", "feed_seen", "vote_open", "vote_cast",
+    for n in ["app_open", "interests_skipped", "feed_seen", "vote_open", "vote_cast",
               "new_open", "new_field", "login_open", "login_method", "login_done", "post_sent"]:
         assert n in names, (n, names)
     opened = next(e for e in ev if e["n"] == "app_open")["p"]
@@ -752,7 +749,6 @@ def test_finger_scrolls_the_card_and_swipes_it(browser, server):
     ctx.add_init_script(LEARNED)
     page = ctx.new_page()
     page.goto(BASE + "/")
-    page.get_by_text("English", exact=True).click()
     page.get_by_test_id("intro-go").click()
     skip_decide(page)
     cdp = ctx.new_cdp_session(page)
@@ -953,7 +949,6 @@ def test_arzi_page_scrolls_with_the_keyboard_up(browser, server):
     ctx.add_init_script(FAKE_KEYBOARD)
     page = ctx.new_page()
     page.goto(BASE + "/")
-    page.get_by_text("English", exact=True).click()
     page.get_by_test_id("intro-go").click()
     skip_decide(page)
     cdp = ctx.new_cdp_session(page)
@@ -1153,32 +1148,31 @@ def test_deck_button_fills_with_colour_while_dragging(page):
 
 
 def test_dark_and_light_switch(page):
-    """3 Dec, Arpit: dark and light, switched by a button next to the language. The choice is kept (a
-    reload stays dark) and the loading screen matches it."""
+    """3 Dec, Arpit: dark and light, switched by a button next to the language; since 9 Dec dark is the
+    default. The choice is kept (a reload stays light) and the loading screen matches it."""
     open_app(page, "English")
     skip_decide(page)
     bg = "getComputedStyle(document.body).backgroundColor"
-    assert page.evaluate(bg) in ("rgb(243, 238, 232)", "rgba(0, 0, 0, 0)"), page.evaluate(bg)
+    assert page.evaluate(bg) == "rgb(20, 17, 16)", page.evaluate(bg)  # dark first
+    assert page.evaluate("document.documentElement.classList.contains('dark')")  # loading screen dark too
+    card = page.get_by_test_id("deck-card")
+    assert card.evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(38, 33, 31)"
     toggle = page.locator('[data-testid="theme-toggle"] >> visible=true').first
-    assert toggle.get_attribute("aria-label") == "Switch to dark mode"
+    assert toggle.get_attribute("aria-label") == "Switch to light mode"
     toggle.click()
     page.wait_for_load_state()
     page.locator('[data-testid="theme-toggle"] >> visible=true').first.wait_for()
-    assert page.evaluate(bg) == "rgb(20, 17, 16)", page.evaluate(bg)
-    assert page.evaluate("document.documentElement.classList.contains('dark')")  # loading screen dark too
-    skip_decide(page)
-    card = page.get_by_test_id("deck-card")
-    assert card.evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(38, 33, 31)"
+    assert not page.evaluate("document.documentElement.classList.contains('dark')")
+    assert page.evaluate(bg) in ("rgb(243, 238, 232)", "rgba(0, 0, 0, 0)"), page.evaluate(bg)
     page.reload()
     page.locator('[data-testid="theme-toggle"] >> visible=true').first.wait_for()
-    assert page.evaluate(bg) == "rgb(20, 17, 16)", "dark wasn't kept"
+    assert page.evaluate(bg) != "rgb(20, 17, 16)", "light wasn't kept"
     back = page.locator('[data-testid="theme-toggle"] >> visible=true').first
-    assert back.get_attribute("aria-label") == "Switch to light mode"
+    assert back.get_attribute("aria-label") == "Switch to dark mode"
     back.click()
     page.wait_for_load_state()
     page.locator('[data-testid="theme-toggle"] >> visible=true').first.wait_for()
-    assert not page.evaluate("document.documentElement.classList.contains('dark')")
-    assert page.evaluate(bg) != "rgb(20, 17, 16)"
+    assert page.evaluate(bg) == "rgb(20, 17, 16)"
 
 
 def test_arrow_keys_vote_on_a_computer(page):
@@ -1261,7 +1255,6 @@ def test_first_timers_get_a_practice_card(page):
     practice card. It leans right with Buy it's reasons and left with Skip it's by itself, again if left
     untouched; dragging it counts as no vote; the next real cards keep wiggling while left untouched; it never comes back."""
     page.goto(BASE + "/?learn=1")
-    page.get_by_text("English", exact=True).click()
     page.get_by_test_id("intro-go").click()
     page.locator("[data-testid=decide-card],[data-testid=deck-learn]").first.wait_for()
     if page.get_by_test_id("decide-later").count():
@@ -1300,7 +1293,6 @@ def test_event_log_covers_the_new_steps(page):
     """4 Dec, Arpit ("log this and everything you can"): the practice card, how each vote was cast, the
     "Did you buy it?" answer, arzi page opens and tabs reach the event log."""
     page.goto(BASE + "/?learn=1")
-    page.get_by_text("English", exact=True).click()
     page.get_by_test_id("intro-go").click()
     page.locator("[data-testid=decide-card],[data-testid=deck-learn]").first.wait_for()
     if page.get_by_test_id("decide-later").count():

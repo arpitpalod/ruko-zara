@@ -70,7 +70,8 @@ const DARK: Partial<Record<keyof typeof M, string>> = {
 export type ThemeName = 'light' | 'dark';
 /** Dark/light switch: website (browser storage) and, since 4 Dec, the Android app (a small file). */
 export const canSwitchTheme = canStoreTheme;
-export const THEME: ThemeName = readTheme() === 'dark' ? 'dark' : 'light';
+// Dark unless someone picked light (9 Dec, Arpit: "make the black colour default"; was light).
+export const THEME: ThemeName = readTheme() === 'light' ? 'light' : 'dark';
 /** Keep the choice and reload, so every screen is drawn in the new colours. */
 export function setTheme(next: ThemeName) {
   if (canSwitchTheme) saveThemeAndReload(next);

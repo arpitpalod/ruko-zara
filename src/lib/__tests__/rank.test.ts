@@ -34,12 +34,12 @@ describe('language for a shared link', () => {
   it("uses the sharer's language", () => {
     expect(langFromLink('/ruko-zara/request/abc', '?src=wa&lang=hi', 'en-IN')).toBe('hi');
   });
-  it('falls back to Hindi for a Hindi phone, else Hinglish', () => {
-    expect(langFromLink('/ruko-zara/request/abc', '?src=wa', 'hi-IN')).toBe('hi');
-    expect(langFromLink('/ruko-zara/request/abc', '', 'en-IN')).toBe('hinglish');
+  it('falls back to English, whatever the phone (9 Dec)', () => {
+    expect(langFromLink('/ruko-zara/request/abc', '?src=wa', 'hi-IN')).toBe('en');
+    expect(langFromLink('/ruko-zara/request/abc', '', 'en-IN')).toBe('en');
   });
-  it('ignores anything else, and other pages still ask', () => {
-    expect(langFromLink('/ruko-zara/request/abc', '?lang=fr', undefined)).toBe('hinglish');
+  it('ignores anything else; other pages have no link language', () => {
+    expect(langFromLink('/ruko-zara/request/abc', '?lang=fr', undefined)).toBe('en');
     expect(langFromLink('/ruko-zara/', '?lang=hi', 'hi-IN')).toBeNull();
   });
 });

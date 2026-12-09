@@ -1,9 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform } from 'react-native';
 import { langFromLink } from './langFromLink';
-import { M, R, T } from './theme';
-import { Logo } from '../components/Logo';
 import { track } from './track';
 
 /**
@@ -895,73 +893,34 @@ export function useT() {
   return c;
 }
 
-/** Loads the saved language; on first launch asks the user to pick one. */
+/**
+ * Loads the saved language. Nothing saved: English (9 Dec, Arpit: no language screen on first open; the
+ * language button on every screen changes it), or the sharer's language when opened from a shared arzi.
+ */
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang | null>(null);
+  const [lang, setLangState] = useState<Lang>('en');
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((v) => {
         if (v === 'en' || v === 'hi' || v === 'hinglish') return setLangState(v);
-        // A shared arzi opens straight away, in the sharer's language; the header button changes it.
+        // A shared arzi opens in the sharer's language; the header button changes it.
         if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-        const l = langFromLink(window.location.pathname, window.location.search, navigator.language);
-        if (l) {
-          setLangState(l);
-          AsyncStorage.setItem(STORAGE_KEY, l).catch(() => {});
-        }
+        const l = langFromLink(window.location.pathname, window.location.search, navigator.language) ?? 'en';
+        setLangState(l);
+        AsyncStorage.setItem(STORAGE_KEY, l).catch(() => {}); // kept, so a later shared link doesn't switch it
       })
       .catch(() => {})
       .finally(() => setLoaded(true));
   }, []);
 
   const setLang = useCallback((l: Lang) => {
+    track('language_picked', { lang: l }); // only from the language button now
     setLangState(l);
     AsyncStorage.setItem(STORAGE_KEY, l).catch(() => {});
   }, []);
 
   if (!loaded) return null;
-  if (!lang)
-    return (
-      <LanguagePicker
-        onPick={(l) => {
-          track('language_picked', { lang: l });
-          setLang(l);
-        }}
-      />
-    );
-
   return <Ctx.Provider value={{ lang, setLang, t: translate(lang) }}>{children}</Ctx.Provider>;
-}
-
-function LanguagePicker({ onPick }: { onPick: (l: Lang) => void }) {
-  return (
-    <View style={{ flex: 1, backgroundColor: M.surface, justifyContent: 'center', padding: 28, gap: 12 }}>
-      <View style={{ alignItems: 'center', marginBottom: 8 }}>
-        <Logo size={30} />
-      </View>
-      <Text style={{ ...T.bodyLarge, color: M.onSurfaceVariant, textAlign: 'center', marginBottom: 16 }}>
-        Choose your language · अपनी भाषा चुनें
-      </Text>
-      {LANGS.map((l) => (
-        <Pressable
-          key={l.id}
-          onPress={() => onPick(l.id)}
-          style={({ pressed }) => ({
-            backgroundColor: pressed ? M.primaryContainer : M.surfaceContainerLowest,
-            borderWidth: 1,
-            borderColor: M.outline,
-            borderRadius: R.full,
-            minHeight: 56,
-            justifyContent: 'center',
-            alignItems: 'center',
-          })}
-          accessibilityRole="button"
-        >
-          <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '700', color: M.primary }}>{l.label}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
 }

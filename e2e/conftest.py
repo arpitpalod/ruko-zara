@@ -69,9 +69,12 @@ LEARNED = "if (!/[?&]learn=1/.test(location.search)) try { localStorage.setItem(
 
 
 def open_app(page, language="English"):
+    """First visit (no language screen since 9 Dec: English by default); other languages via the button."""
     page.goto(BASE + "/")
-    page.get_by_text(language, exact=True).click()
     page.get_by_test_id("intro-go").click()  # first visit: "What do you shop for?" (skipped here)
+    if language != "English":
+        page.get_by_label("Change language / भाषा बदलें").first.click()
+        page.get_by_text(language, exact=True).click()
     return page
 
 
