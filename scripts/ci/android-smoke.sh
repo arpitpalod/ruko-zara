@@ -11,7 +11,7 @@ mkdir -p "$OUT"
 sleep 45
 adb install -r "$APK" || { echo "::error::The APK did not install on the emulator"; exit 1; }
 
-# The first screen (language picker or feed) shows one of these. Give a cold start up to 90 s.
+# The first screen (since 9 Dec "What do you shop for?", no language screen; or the feed) shows one of these. Give a cold start up to 90 s.
 # Two tries: the first open on a just-booted emulator can be killed for memory (30 Nov), which isn't the app's fault.
 found=""
 for attempt in 1 2; do
@@ -21,7 +21,7 @@ for attempt in 1 2; do
   for _ in $(seq 1 30); do
     sleep 3
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
-    if grep -qiE 'English|Hinglish|ruko zara|Buy it|Le le' "$OUT/ui.xml" 2>/dev/null; then found=yes; break; fi
+    if grep -qiE 'What do you shop for|Saved so far|Try it|English|Hinglish|ruko zara|Buy it|Le le' "$OUT/ui.xml" 2>/dev/null; then found=yes; break; fi
     adb shell pidof "$PKG" >/dev/null || break
   done
   [ -n "$found" ] && break
