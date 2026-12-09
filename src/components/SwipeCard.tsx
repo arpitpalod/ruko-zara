@@ -17,6 +17,12 @@ import { E, M, R, T } from '../lib/theme';
  * letting go while on a reason votes even if the card isn't a third of the way out yet.
  * Moving back towards the middle clears it. `dragX` mirrors the drag for the buttons and the card behind.
  * Built on React Native's own PanResponder + Animated, so it works the same on the website and Android.
+ *
+ * Inside Reddit's own browser (10 Dec) a right swipe is also Reddit's swipe to close it: Reddit slides the
+ * whole page with the finger, so the card, which only sees the page, went left and voted Skip it. The finger's
+ * place on the screen (`screenX`) keeps following the finger, so when the card goes one way and the finger the
+ * other, it's the page that's moving: the card goes back and nothing counts. Dev site first (Arpit, 10 Dec);
+ * on dev, `?dragdebug=1` shows both numbers while dragging.
  */
 export type SwipeSide = 'right' | 'left';
 /** Inside a card: true right after a drag, so letting go of a short drag isn't taken as a tap. */
@@ -32,6 +38,9 @@ export type SwipeControl = {
   nudge?: () => void;
 };
 type Pick = { side: SwipeSide; idx: number };
+/** Dev site only: `?dragdebug=1` shows how far the finger and the page have moved while dragging. */
+const DRAG_DEBUG =
+  process.env.EXPO_PUBLIC_APP_ENV === 'dev' && typeof location !== 'undefined' && /[?&]dragdebug=1/.test(location.search);
 
 export function SwipeCard({
   children,
@@ -94,6 +103,40 @@ export function SwipeCard({
   const shown = useRef<SwipeSide | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fill = useRef(new Animated.Value(0)).current;
+  // The page moved under the finger during this drag (see the top): set by the touch listeners below.
+  const pageMoved = useRef(false);
+  const dropped = useRef(false);
+  const touch0 = useRef<{ id: number; sx: number; cx: number } | null>(null);
+  const [dbg, setDbg] = useState<string | null>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const start = (e: TouchEvent) => {
+      const f = e.touches[0];
+      if (!f || e.touches.length > 1) return;
+      touch0.current = { id: f.identifier, sx: f.screenX, cx: f.clientX };
+      pageMoved.current = false;
+      dropped.current = false;
+      if (DRAG_DEBUG) setDbg(null);
+    };
+    const move = (e: TouchEvent) => {
+      const s0 = touch0.current;
+      const f = s0 ? Array.from(e.touches).find((x) => x.identifier === s0.id) : null;
+      if (!s0 || !f) return;
+      const onScreen = f.screenX - s0.sx;
+      const onPage = f.clientX - s0.cx;
+      // Opposite ways by more than a wobble. Same way at a different scale (screens that count in device
+      // pixels) is not the page moving, so it never stops a normal swipe.
+      if (Math.abs(onScreen) > 24 && Math.abs(onPage) > 24 && Math.sign(onScreen) !== Math.sign(onPage)) pageMoved.current = true;
+      if (DRAG_DEBUG) setDbg(`finger ${Math.round(onScreen)} · page ${Math.round(onPage)}${pageMoved.current ? ' · page moved, no vote' : ''}`);
+    };
+    const opts = { capture: true, passive: true } as const;
+    window.addEventListener('touchstart', start, opts);
+    window.addEventListener('touchmove', move, opts);
+    return () => {
+      window.removeEventListener('touchstart', start, opts);
+      window.removeEventListener('touchmove', move, opts);
+    };
+  }, []);
   const cb = useRef({ onSwipe, onGone, reasons, blocked, onBlocked, onGrab });
   cb.current = { onSwipe, onGone, reasons, blocked, onBlocked, onGrab };
 
@@ -244,6 +287,12 @@ export function SwipeCard({
           });
         },
         onPanResponderMove: (_, g) => {
+          if (pageMoved.current) {
+            // Once: back to the middle, reasons away; the rest of this drag is ignored.
+            if (!dropped.current) spring();
+            dropped.current = true;
+            return;
+          }
           pos.setValue({ x: g.dx, y: g.dy * 0.3 });
           movedAt.current = Date.now();
           const past = Math.abs(g.dx) > far;
@@ -274,6 +323,10 @@ export function SwipeCard({
         },
         onPanResponderRelease: (_, g) => {
           movedAt.current = Date.now();
+          if (pageMoved.current) {
+            pageMoved.current = false;
+            return spring();
+          }
           // Letting go with the finger on a reason votes, however far the card is (Arpit, 1 Dec); the reason
           // counts only if it was locked.
           const side = shown.current;
@@ -283,7 +336,10 @@ export function SwipeCard({
           else if (g.dx < -far || (g.vx < -0.8 && g.dx < -far * 0.25)) decide('left', g.dy);
           else spring();
         },
-        onPanResponderTerminate: () => spring(),
+        onPanResponderTerminate: () => {
+          pageMoved.current = false;
+          spring();
+        },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [far],
@@ -345,6 +401,11 @@ export function SwipeCard({
       {/* The reasons stay still down the edge while the card moves under them. */}
       <View ref={box} pointerEvents="none" style={[s.over, height != null ? { height } : { bottom: 0 }]}>
         {pick && reasons ? <Rail pick={pick} labels={reasons[pick.side]} fw={frame.current.w} top={band.top} h={band.h} fill={fill} /> : null}
+        {DRAG_DEBUG && dbg ? (
+          <Text style={s.dbg} testID="drag-debug">
+            {dbg}
+          </Text>
+        ) : null}
       </View>
     </>
   );
@@ -407,6 +468,7 @@ const s = StyleSheet.create({
     ...(Platform.OS === 'web' ? ({ userSelect: 'none', cursor: 'grab', touchAction: 'pan-y' } as object) : null),
   },
   over: { position: 'absolute', top: 0, left: 0, right: 0 },
+  dbg: { position: 'absolute', top: 6, left: 8, right: 8, padding: 6, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.75)', color: '#fff', fontSize: 13, textAlign: 'center' },
   stamp: { position: 'absolute', top: 26, alignItems: 'center', maxWidth: 168, borderWidth: 4, borderRadius: R.sm, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.94)' },
   stampYes: { left: 20, borderColor: M.yes },
   stampNo: { right: 20, borderColor: M.no },

@@ -1320,3 +1320,45 @@ def test_event_log_covers_the_new_steps(page):
     cast = [e["p"] for e in ev if e["n"] == "vote_cast"]
     assert [(c["side"], c.get("via"), c["reason"]) for c in cast] == [("no", "drag", "wait_sale"), ("yes", "button", None)], cast
     assert {"tab": "mine"} in [e["p"] for e in ev if e["n"] == "tab_open"]
+
+
+def _touch_drag(page, finger_dx, page_dx, card_id="deck-card"):
+    """Drag the top card with real touch events. `finger_dx` is how far the finger moves on the screen,
+    `page_dx` how far it moves on the page; they differ only when something slides the page itself, like
+    Reddit's browser taking a right swipe to close (10 Dec)."""
+    page.evaluate(
+        """async ([id, fdx, pdx]) => {
+            const el = document.querySelector(`[data-testid=${id}]`);
+            const r = el.getBoundingClientRect();
+            const x = r.left + r.width / 2, y = r.top + r.height / 2;
+            const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+            const fire = (type, k) => {
+                const t = new Touch({ identifier: 7, target: el, clientX: x + pdx * k, clientY: y, pageX: x + pdx * k, pageY: y, screenX: x + fdx * k, screenY: y });
+                const on = type === 'touchend' ? [] : [t];
+                el.dispatchEvent(new TouchEvent(type, { touches: on, targetTouches: on, changedTouches: [t], bubbles: true, cancelable: true }));
+            };
+            fire('touchstart', 0);
+            for (let i = 1; i <= 20; i++) { await sleep(25); fire('touchmove', i / 20); }
+            await sleep(300);
+            fire('touchend', 1);
+        }""",
+        [card_id, finger_dx, page_dx],
+    )
+    page.wait_for_timeout(600)
+
+
+def test_page_sliding_under_the_finger_counts_nothing(page):
+    """Reddit's browser slides the whole page on a right swipe, so the card went left and voted Skip it (10 Dec).
+    When the finger goes one way on the screen and the other way on the page, the card goes back, no vote."""
+    open_app(page, "English")
+    skip_decide(page)
+    title = page.get_by_test_id("deck-card").inner_text()
+    _touch_drag(page, finger_dx=240, page_dx=-170)  # finger right, page slid further right: card sees "left"
+    assert page.get_by_test_id("deck-card").inner_text() == title, "the card went away"
+    page.evaluate("async () => { await window.__rzFlush(); }")
+    assert not [e for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"], "a vote counted"
+    # The same drag with the page standing still votes as usual.
+    _touch_drag(page, finger_dx=240, page_dx=240)
+    page.evaluate("async () => { await window.__rzFlush(); }")
+    cast = [e["p"]["side"] for e in page.evaluate("window.__rzEvents || []") if e["n"] == "vote_cast"]
+    assert cast == ["yes"], cast
