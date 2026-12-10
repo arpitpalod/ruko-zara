@@ -1,0 +1,95 @@
+[
+ {
+  "label": "example-kindle",
+  "date": "2026-12-11",
+  "arzi_id": "2c4d1838-b2e3-45d4-ba2b-dad846127f7c",
+  "spec": {
+   "example": true,
+   "arzi": {
+    "id": "r1",
+    "item": "Kindle Paperwhite 16GB",
+    "price_inr": 20999,
+    "category": "Gadgets",
+    "reason": "Phone pe padhta hoon to notifications se dhyan hat jata hai. Metro me roz 1 ghanta jaata hai, usme padhna hai. Paperwhite lu ya basic Kindle kaafi hai?",
+    "alternative": "Basic Kindle, ya phir phone pe hi Kindle app se kaam chalana"
+   },
+   "side": -1,
+   "reason": "Cheaper option exists",
+   "votes_yes": 2,
+   "votes_no": 8,
+   "what": "Kindle Paperwhite 16GB · ₹20,999",
+   "hook": [
+    "Roz 1 ghanta metro.",
+    "Phone pe padhun ya Kindle?"
+   ],
+   "closing": [
+    "Basic Kindle?",
+    "Ya phone pe Kindle app hi."
+   ]
+  },
+  "caption": "Ye ek example arzi hai, par votes asli logon ke hain.\nPhone pe padhte waqt notifications dhyan hata dete hain. Metro mein roz 1 ghanta, usme padhna hai. Kindle Paperwhite 16GB, ₹20,999? Ya basic Kindle, ya phone pe Kindle app hi kaafi?\n\nJanta ne kaha: 10 mein se 8 → Rehne de. Bagu khush 🛍️\nTum lete? Comment mein batao 👇\n\nApni purchase bhi janta se pooch lo. Link in bio.\n\n#rukozara #bagu #kindle #reading #booklover #paisa #moneytips",
+  "file": "2026-12-11-arzi-example-kindle.mp4"
+ },
+ {
+  "label": "example-parents-flight",
+  "date": "2026-12-12",
+  "arzi_id": "1067956c-6df7-42bf-b238-0d03feba29ec",
+  "spec": {
+   "example": true,
+   "arzi": {
+    "id": "r1",
+    "item": "Flight tickets for parents",
+    "price_inr": 13800,
+    "category": "Travel",
+    "reason": "My parents have never been on a flight. Booking Jaipur to Bangalore in Feb so they can visit me.",
+    "alternative": "3AC train tickets, around 5000 for both, but the journey is almost 2 days"
+   },
+   "side": 1,
+   "reason": "Worth the price",
+   "votes_yes": 9,
+   "votes_no": 1,
+   "what": "Flight tickets for parents · ₹13,800",
+   "hook": [
+    "Mummy-papa ki",
+    "pehli flight."
+   ],
+   "closing": [
+    "Train: ₹5,000, 2 din.",
+    "Flight: pehli baar."
+   ]
+  },
+  "caption": "Ye ek example arzi hai, par votes asli logon ke hain.\nMummy-papa kabhi flight mein nahi baithe. Plan: Feb mein Jaipur se Bangalore, ₹13,800 ke tickets, taaki woh milne aa sakein. Ya 3AC train, dono ka lagbhag ₹5,000, par safar karib 2 din.\n\nJanta ne kaha: 10 mein se 9 → Le le. ✈️ Bagu udaas, par maan gaya.\nTum kya karte? Comment mein batao 👇\n\nLink in bio.\n\n#rukozara #bagu #parents #firstflight #family #paisa #moneytips",
+  "file": "2026-12-12-arzi-example-parents-flight.mp4"
+ },
+ {
+  "label": "example-classic-350",
+  "date": "2026-12-13",
+  "arzi_id": "cc89a425-0103-4bba-bcf0-98507a79d123",
+  "spec": {
+   "example": true,
+   "arzi": {
+    "id": "r1",
+    "item": "Second hand Classic 350",
+    "price_inr": 140000,
+    "category": "Travel",
+    "reason": "2021 model, 22,000 km, single owner. Office 18 km door hai aur cab me mahine ka 9k lagta hai.",
+    "alternative": "Metro aur auto se jaana, mahine ka 3000 ke aas paas"
+   },
+   "side": -1,
+   "reason": "Cheaper option exists",
+   "votes_yes": 3,
+   "votes_no": 5,
+   "what": "Second hand Classic 350 · ₹1,40,000",
+   "hook": [
+    "Cab ka ₹9k mahina.",
+    "Ya Classic 350?"
+   ],
+   "closing": [
+    "Metro + auto:",
+    "₹3,000 mahina."
+   ]
+  },
+  "caption": "Ye ek example arzi hai, par votes asli logon ke hain.\nOffice 18 km door, cab ka mahine ka ₹9k. Plan: second hand Classic 350, 2021 model, 22,000 km, single owner, ₹1,40,000. Ya metro aur auto, mahine ka lagbhag ₹3,000.\n\nJanta ne kaha: 8 mein se 5 → Rehne de. Bagu khush 🛍️\nTum lete? Comment mein batao 👇\n\nLink in bio.\n\n#rukozara #bagu #classic350 #royalenfield #bikelife #paisa #moneytips",
+  "file": "2026-12-13-arzi-example-classic-350.mp4"
+ }
+]

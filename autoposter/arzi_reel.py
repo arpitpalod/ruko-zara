@@ -55,7 +55,7 @@ class Reel:
         y, n = spec["votes_yes"], spec["votes_no"]
         self.y, self.n, self.total = y, n, y + n
         self.mood = "tie" if y == n else ("save" if n > y else "spend")
-        self.pct = round(100 * max(y, n) / self.total) if self.total else 0
+        self.pct = int(100 * max(y, n) / self.total + .5) if self.total else 0   # half up, like the app (5 of 8 = 63%)
         self.lead = .5                                   # the phone rises before the capture starts
         self.rel = self.lead + take.start["off"]         # the finger lets go
         self.ver = self.rel + .45                        # verdict
@@ -104,7 +104,8 @@ def verdict(img, d, rl, t):
         text(d, f"{shown}% ne kaha", 360, cy - 62, 40, P["TXT2"], 800)
         text(d, "REHNE DE" if rl.mood == "save" else "LE LE", 360, cy + 52, 118, col, 900, scale=pop(t, rl.ver + .35), maxw=560)
     won = max(rl.y, rl.n)
-    sub = f"{rl.total} votes · asli arzi" if rl.mood == "tie" else f"{rl.total} mein se {won} · asli arzi"
+    kind = "votes asli" if rl.spec.get("example") else "asli arzi"   # example arzi: Ruko Zara's own, real votes
+    sub = f"{rl.total} votes · {kind}" if rl.mood == "tie" else f"{rl.total} mein se {won} · {kind}"
     text(d, sub, 360, cy + 112, 30, P["SUB"], 700)
     # Bagu, small, on the card's top edge: happy (coins in) when Rehne de wins, sad when Le le wins, puzzled on a tie.
     a = out_back(clamp((t - rl.ver - .3) / .4))
@@ -140,6 +141,10 @@ def scene(rl, t):
         if t >= rl.clo:
             text(d, sp["closing"][0], 360, 900, 56, P["ACC"], 900, scale=pop(t, rl.clo), maxw=620)
             text(d, sp["closing"][1], 360, 962, 40, P["TXT"], 700, scale=pop(t, rl.clo + .45), maxw=620)
+    if sp.get("example"):  # Ruko Zara's own example arzi: said on screen the whole time, votes are real
+        f_ = font(800, 24); lab = "EXAMPLE ARZI · VOTES ASLI"; w = d.textlength(lab, font=f_) / S + 36
+        d.rounded_rectangle(R(360 - w / 2, 78, 360 + w / 2, 114), radius=18 * S, outline=P["ACC"], width=2 * S)
+        d.text((360 * S, 104 * S), lab, font=f_, fill=P["ACC"], anchor="ms")
     if t > rl.out:
         img = Image.blend(img, Image.new("RGB", img.size, P["BG"]), clamp((t - rl.out) / FADE))
     return img
