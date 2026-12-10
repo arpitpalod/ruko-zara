@@ -4,10 +4,10 @@ Hook (price, one night) | the live arzi card in the app's dark mode, inside a ph
 LE LE ya REHNE DE" | the usual end card.
 
 python3 cs_reel.py <card.png> out.mp4        python3 cs_reel.py check <card.png> out.png
-<card.png> is a 780x1688 screenshot of the deck card (local build, sample backend showing only this arzi, dark)."""
+<card.png> is a 780x1688 screenshot of the deck card (local build, sample backend showing only this arzi, dark), with\nthe opinions panel painted over (AUTOPOSTER.md: opinions are hidden on the card in Reels)."""
 import os, subprocess, sys
 from PIL import Image, ImageDraw
-from mascots import W, H, FPS, S, R, text, pop, out_back, clamp
+from mascots import W, H, FPS, S, R, text, pop, out_back, clamp, font
 from bagu_face import bagu
 from bagu_reel import P, face_track, shadow, use_theme
 from bagu_swipe import PX, PY, PW, PH, BEZ, RAD, BX, BY, BR, BUB, end_card, LANGS
@@ -77,6 +77,10 @@ def scene(card, t):
     elif t < T2: card_scene(img, d, card, t - T1)
     elif t < T3: ask(img, d, t - T2)
     else: end_card(img, d, t - T3, LANGS["hinglish"])
+    if t < T3:  # Ruko Zara's own example arzi: said on screen until the end card, like arzi_reel.py
+        d = ImageDraw.Draw(img); f_ = font(800, 24); lab = "EXAMPLE ARZI"; w = d.textlength(lab, font=f_) / S + 36
+        d.rounded_rectangle(R(360 - w / 2, 24, 360 + w / 2, 60), radius=18 * S, outline=P["ACC"], width=2 * S)
+        d.text((360 * S, 50 * S), lab, font=f_, fill=P["ACC"], anchor="ms")
     return img
 
 
