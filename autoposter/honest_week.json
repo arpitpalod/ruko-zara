@@ -1,0 +1,194 @@
+{
+ "lenskart": {
+  "hook_s": 3.4,
+  "hook": [
+   [
+    "“Glasses badlo,",
+    78,
+    "TXT",
+    400,
+    -0.3
+   ],
+   [
+    "vibe badlo.”",
+    78,
+    "TXT",
+    490,
+    -0.3
+   ],
+   [
+    "— Lenskart",
+    34,
+    "TXT2",
+    560,
+    0.4
+   ],
+   [
+    "Honest sawaal:",
+    40,
+    "TXT2",
+    700,
+    1.2
+   ],
+   [
+    "₹1,999 sirf vibe ke liye?",
+    58,
+    "ACC",
+    780,
+    1.6
+   ]
+  ],
+  "faces": [
+   [
+    0,
+    "sachmein"
+   ],
+   [
+    1.6,
+    "arre"
+   ]
+  ],
+  "say": [
+   [
+    "Chashma theek hai.",
+    "Number bhi same.",
+    "TXT",
+    38
+   ],
+   [
+    "Bas vibe purani hai.",
+    "Tum kya bologe?",
+    "ACC",
+    42
+   ]
+  ]
+ },
+ "claude": {
+  "hook_s": 3.2,
+  "hook": [
+   [
+    "₹2,399 → ₹11,999",
+    92,
+    "ACC",
+    450,
+    -0.3
+   ],
+   [
+    "Claude Pro se Claude Max.",
+    46,
+    "TXT",
+    545,
+    0.3
+   ],
+   [
+    "Honest sawaal:",
+    40,
+    "TXT2",
+    690,
+    1.1
+   ],
+   [
+    "AI ko intern wali salary?",
+    56,
+    "TXT",
+    770,
+    1.5
+   ]
+  ],
+  "faces": [
+   [
+    0,
+    "ghabraya"
+   ],
+   [
+    1.5,
+    "arre"
+   ]
+  ],
+  "say": [
+   [
+    "Limit raat ko khatam,",
+    "kaam adhoora.",
+    "TXT",
+    40
+   ],
+   [
+    "₹11,999 har mahine.",
+    "Tum kya bologe?",
+    "ACC",
+    42
+   ]
+  ]
+ },
+ "ptal": {
+  "hook_s": 3.6,
+  "hook": [
+   [
+    "“A journey back to",
+    60,
+    "TXT",
+    355,
+    -0.3
+   ],
+   [
+    "grandma's secret recipes.”",
+    60,
+    "TXT",
+    430,
+    -0.3
+   ],
+   [
+    "— P-TAL",
+    34,
+    "TXT2",
+    500,
+    0.4
+   ],
+   [
+    "Honest sawaal:",
+    40,
+    "TXT2",
+    645,
+    1.3
+   ],
+   [
+    "Nani ki kadhai toh",
+    54,
+    "ACC",
+    725,
+    1.7
+   ],
+   [
+    "mama ke ghar pe padi hai.",
+    54,
+    "ACC",
+    790,
+    1.9
+   ]
+  ],
+  "faces": [
+   [
+    0,
+    "sachmein"
+   ],
+   [
+    1.9,
+    "maza"
+   ]
+  ],
+  "say": [
+   [
+    "Hand wash. Polish. Kalai.",
+    "Nani wali mehnat bhi?",
+    "TXT",
+    38
+   ],
+   [
+    "₹3,999 ki kadhai.",
+    "Tum kya bologe?",
+    "ACC",
+    42
+   ]
+  ]
+ }
+}
