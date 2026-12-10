@@ -1,0 +1,95 @@
+[
+ {
+  "label": "lehenga",
+  "file": "2026-12-11-arzi-lehenga.mp4",
+  "date": "2026-12-11",
+  "request_id": "df279e12-4781-4da9-9aea-392bda35b3e0",
+  "thumb_ms": null,
+  "spec": {
+   "hook": [
+    "Lehenga lena hai.",
+    "Chandni Chowk ya Myntra?"
+   ],
+   "votes_yes": 1,
+   "votes_no": 2,
+   "closing": [
+    "Rent bhi lagbhag utna.",
+    "Toh cost-per-wear free?"
+   ],
+   "arzi": {
+    "id": "r1",
+    "item": "Chandni chawk ka lehanga or myntra se",
+    "price_inr": 10000,
+    "category": "Fashion",
+    "reason": "If I buy it on a Myntra sale or bargain hard in Chandni Chowk, I’m technically saving money. Buying this is basically an investment.",
+    "alternative": "Renting costs almost as much as buying, so keeping it forever makes the cost-per-wear practically free."
+   },
+   "side": -1,
+   "reason": "Cheaper option exists",
+   "what": "Lehenga · ₹10,000"
+  },
+  "caption": "Lehenga lena hai, ₹10,000: Myntra sale se, ya Chandni Chowk mein jamke bargain karke. Logic: “Technically saving hi hai. Basically investment.”\nAur rent? Woh bhi lagbhag utna hi, toh hamesha ke liye rakh lo: cost-per-wear practically free.\n\nJanta ne kaha: 3 mein se 2 → Rehne de. Bagu khush 🛍️\nTum lete? Comment mein batao 👇\n\nLink in bio.\n\n#rukozara #bagu #lehenga #chandnichowk #myntra #weddingseason #paisa"
+ },
+ {
+  "label": "roadster-block",
+  "file": "2026-12-12-arzi-roadster-block.mp4",
+  "date": "2026-12-12",
+  "request_id": "812a9cd6-55fa-46fe-900c-450c0dc6a6cd",
+  "thumb_ms": null,
+  "spec": {
+   "hook": [
+    "Sole hi phat gaya.",
+    "Ab pehenne layak nahi."
+   ],
+   "votes_yes": 3,
+   "votes_no": 0,
+   "closing": [
+    "Repair nahi ho sakta.",
+    "Saste wale roz nahi chalte."
+   ],
+   "arzi": {
+    "id": "r1",
+    "item": "The Roadster Lifestyle Co Women Block",
+    "price_inr": 1249,
+    "category": "Fashion",
+    "reason": "The old one got torn off at the sole and rendered unwearable. I usually wear them to office or on parties",
+    "alternative": "Repair for older one is not an option. Cheaper options don't look good or can't be worn daily without damage"
+   },
+   "side": 1,
+   "reason": "You need it",
+   "what": "Roadster Women Block · ₹1,249"
+  },
+  "caption": "Purane wale ka sole phat gaya, ab pehenne layak nahi. Office aur parties, dono mein yahi pehne jaate hain. Plan: Roadster Lifestyle Co Women Block, ₹1,249.\nRepair ka option nahi, aur saste wale na achhe dikhte, na roz chal paate.\n\nJanta ne kaha: 3 mein se 3 → Le le. Bagu udaas, par maan gaya 🛍️\nTum lete? Comment mein batao 👇\n\nApni purchase bhi janta se pooch lo. Link in bio.\n\n#rukozara #bagu #roadster #footwear #officewear #paisa #moneytips"
+ },
+ {
+  "label": "f1-tickets",
+  "file": "2026-12-13-arzi-f1-tickets.mp4",
+  "date": "2026-12-13",
+  "request_id": "61dbfedf-98ba-481e-a3bf-1a64610f488d",
+  "thumb_ms": null,
+  "spec": {
+   "hook": [
+    "Bucket list item:",
+    "F1, Abu Dhabi mein."
+   ],
+   "votes_yes": 2,
+   "votes_no": 0,
+   "closing": [
+    "TV pe nahi, live.",
+    "Once in a lifetime."
+   ],
+   "arzi": {
+    "id": "r1",
+    "item": "Abu Dhabi F1 tickets",
+    "price_inr": 25000,
+    "category": "Fun",
+    "reason": "Once in a lifetime bucket list",
+    "alternative": "TV pe dekhna ya Netflix pe wait karo"
+   },
+   "side": 1,
+   "reason": "Treat yourself",
+   "what": "Abu Dhabi F1 tickets · ₹25,000"
+  },
+  "caption": "Bucket list item: Abu Dhabi mein F1, ₹25,000 ke tickets. “Once in a lifetime.”\nPlan B tha TV pe dekhna, ya Netflix pe wait karna.\n\nJanta ne kaha: 2 mein se 2 → Le le. 🏎️ Bagu udaas, par maan gaya.\nTum jaate? Comment mein batao 👇\n\nLink in bio.\n\n#rukozara #bagu #f1 #abudhabigp #bucketlist #travel #paisa"
+ }
+]
