@@ -190,5 +190,277 @@
     42
    ]
   ]
+ },
+ "b-lamp": {
+  "hook_s": 3.4,
+  "hook": [
+   [
+    "Banjara Market, Gurgaon",
+    40,
+    "TXT2",
+    360,
+    -0.3
+   ],
+   [
+    "Side lamp",
+    58,
+    "TXT",
+    440,
+    -0.3
+   ],
+   [
+    "Pehla daam: ₹1,500",
+    50,
+    "TXT2",
+    560,
+    0.4
+   ],
+   [
+    "Final: ₹750",
+    96,
+    "ACC",
+    680,
+    1.0
+   ],
+   [
+    "Is daam pe le le?",
+    44,
+    "TXT",
+    790,
+    1.7
+   ]
+  ],
+  "faces": [
+   [
+    0,
+    "sachmein"
+   ],
+   [
+    1.0,
+    "khush"
+   ],
+   [
+    1.9,
+    "arre"
+   ]
+  ],
+  "say": [
+   [
+    "Mol-bhaav ke baad",
+    "aadhe daam mein.",
+    "TXT",
+    40
+   ],
+   [
+    "Tumne kitne mein liya?",
+    "Comment mein batao",
+    "ACC",
+    40
+   ]
+  ]
+ },
+ "b-doormats": {
+  "hook_s": 3.4,
+  "hook": [
+   [
+    "Banjara Market, Gurgaon",
+    40,
+    "TXT2",
+    360,
+    -0.3
+   ],
+   [
+    "4 doormats",
+    58,
+    "TXT",
+    440,
+    -0.3
+   ],
+   [
+    "Pehla daam: ₹400 each",
+    50,
+    "TXT2",
+    560,
+    0.4
+   ],
+   [
+    "Final: ₹200 each",
+    96,
+    "ACC",
+    680,
+    1.0
+   ],
+   [
+    "4 chahiye. Total ₹800.",
+    44,
+    "TXT",
+    790,
+    1.7
+   ]
+  ],
+  "faces": [
+   [
+    0,
+    "sachmein"
+   ],
+   [
+    1.0,
+    "khush"
+   ],
+   [
+    1.9,
+    "arre"
+   ]
+  ],
+  "say": [
+   [
+    "Ek ka ₹400 bola,",
+    "₹200 pe maana.",
+    "TXT",
+    40
+   ],
+   [
+    "Tumne kitne mein liya?",
+    "Comment mein batao",
+    "ACC",
+    40
+   ]
+  ]
+ },
+ "b-mirror": {
+  "hook_s": 3.4,
+  "hook": [
+   [
+    "Banjara Market, Gurgaon",
+    40,
+    "TXT2",
+    360,
+    -0.3
+   ],
+   [
+    "Full length mirror",
+    58,
+    "TXT",
+    440,
+    -0.3
+   ],
+   [
+    "Pehla daam: ₹1,800",
+    50,
+    "TXT2",
+    560,
+    0.4
+   ],
+   [
+    "Final: ₹1,000",
+    96,
+    "ACC",
+    680,
+    1.0
+   ],
+   [
+    "Is daam pe le le?",
+    44,
+    "TXT",
+    790,
+    1.7
+   ]
+  ],
+  "faces": [
+   [
+    0,
+    "sachmein"
+   ],
+   [
+    1.0,
+    "khush"
+   ],
+   [
+    1.9,
+    "arre"
+   ]
+  ],
+  "say": [
+   [
+    "10 minute ka mol-bhaav,",
+    "₹800 bache.",
+    "TXT",
+    40
+   ],
+   [
+    "Tumne kitne mein liya?",
+    "Comment mein batao",
+    "ACC",
+    40
+   ]
+  ]
+ },
+ "b-plates": {
+  "hook_s": 3.4,
+  "hook": [
+   [
+    "Banjara Market, Gurgaon",
+    40,
+    "TXT2",
+    360,
+    -0.3
+   ],
+   [
+    "Ceramic plates + cutlery",
+    58,
+    "TXT",
+    440,
+    -0.3
+   ],
+   [
+    "Pehla daam: ₹2,500",
+    50,
+    "TXT2",
+    560,
+    0.4
+   ],
+   [
+    "Final: ₹1,000",
+    96,
+    "ACC",
+    680,
+    1.0
+   ],
+   [
+    "Is daam pe le le?",
+    44,
+    "TXT",
+    790,
+    1.7
+   ]
+  ],
+  "faces": [
+   [
+    0,
+    "sachmein"
+   ],
+   [
+    1.0,
+    "khush"
+   ],
+   [
+    1.9,
+    "arre"
+   ]
+  ],
+  "say": [
+   [
+    "₹2,500 se shuru,",
+    "₹1,000 pe deal.",
+    "TXT",
+    40
+   ],
+   [
+    "Tumne kitne mein liya?",
+    "Comment mein batao",
+    "ACC",
+    40
+   ]
+  ]
  }
 }
