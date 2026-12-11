@@ -12,7 +12,8 @@ from bagu_face import bagu
 from bagu_reel import P, face_track, shadow, use_theme
 from bagu_swipe import PX, PY, PW, PH, BEZ, RAD, BX, BY, BR, BUB, end_card, LANGS
 
-T1, T2, T3, T4 = 2.6, 7.4, 10.6, 13.0          # hook | card | ask for comments | end card
+T1, T2, T3, T4 = 2.6, 7.4, 7.4, 9.8            # hook | card | end card (the "Comment karo" scene was dropped 11 Dec:
+# Instagram does not recommend posts that explicitly ask for comments)
 SAY = [(T1, "Inhone decide kar liya hai.", "Bas blessing chahiye", "TXT", 38),
        (T1 + 2.5, "₹40,000. Ek raat.", "Tum kya bologe?", "ACC", 42)]
 

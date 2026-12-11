@@ -12,10 +12,10 @@ from cs_reel import Card, P, text, pop, face_track, shadow, bagu
 
 def setup(sp):
     h = sp["hook_s"]
-    cs_reel.T1, cs_reel.T2, cs_reel.T3, cs_reel.T4 = h, h + 4.8, h + 8.0, h + 10.4
+    cs_reel.T1, cs_reel.T2, cs_reel.T3, cs_reel.T4 = h, h + 4.8, h + 4.8, h + 7.2
     s1, s2 = sp["say"]
     cs_reel.SAY = [(h, *s1), (h + 2.5, *s2)]
-    cs_reel.CHECKS = [.4, 1.2, h - .3, h + .7, h + 2.0, h + 3.6, h + 6.4, h + 9.6]
+    cs_reel.CHECKS = [.4, 1.2, h - .3, h + .7, h + 2.0, h + 3.6, h + 4.6, h + 6.4]
 
     def hook(img, d, t):
         for line, size, col, y, at in sp["hook"]:
