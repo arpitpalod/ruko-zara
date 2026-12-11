@@ -65,7 +65,6 @@ def ask(img, d, t):
     text(d, "LE LE", 360, 590, 168, P["YES"], 900, scale=pop(t, .25))
     text(d, "ya", 360, 690, 52, P["TXT2"], 700, scale=pop(t, .5))
     text(d, "REHNE DE", 360, 860, 140, P["NO"], 900, scale=pop(t, .7))
-    text(d, "Sabse mazedaar comment pin hoga.", 360, 980, 34, P["TXT2"], 700, scale=pop(t, 1.3))
     f, pulse = face_track([(0, "sachmein"), (1.3, "khush")], t)
     shadow(d, 360, 1185 + 70, 62)
     bagu(img, d, 360, 1125, 66, t, f, sx=1 + .07 * pulse, sy=1 - .07 * pulse)
