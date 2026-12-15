@@ -12,6 +12,7 @@ from cs_reel import Card, P, text, pop, face_track, shadow, bagu
 
 def setup(sp):
     h = sp["hook_s"]
+    cs_reel.LABEL = sp.get("label", "EXAMPLE ARZI")
     cs_reel.T1, cs_reel.T2, cs_reel.T3, cs_reel.T4 = h, h + 4.8, h + 4.8, h + 7.2
     s1, s2 = sp["say"]
     cs_reel.SAY = [(h, *s1), (h + 2.5, *s2)]

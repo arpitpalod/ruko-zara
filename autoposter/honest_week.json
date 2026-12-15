@@ -462,5 +462,74 @@
     40
    ]
   ]
+ },
+ "avengers": {
+  "label": "ASLI ARZI",
+  "hook_s": 3.6,
+  "hook": [
+   [
+    "Avengers: Doomsday",
+    62,
+    "TXT",
+    380,
+    -0.3
+   ],
+   [
+    "17 Dec, theatres mein",
+    40,
+    "TXT2",
+    450,
+    -0.3
+   ],
+   [
+    "₹1,000 × 2 = ₹2,000",
+    84,
+    "ACC",
+    580,
+    0.5
+   ],
+   [
+    "Girlfriend ko Marvel",
+    48,
+    "TXT",
+    700,
+    1.3
+   ],
+   [
+    "pasand hi nahi.",
+    48,
+    "TXT",
+    762,
+    1.5
+   ]
+  ],
+  "faces": [
+   [
+    0,
+    "sachmein"
+   ],
+   [
+    0.5,
+    "arre"
+   ],
+   [
+    1.5,
+    "ghabraya"
+   ]
+  ],
+  "say": [
+   [
+    "Ticket ₹1,000 ki.",
+    "Interest zero.",
+    "TXT",
+    40
+   ],
+   [
+    "₹2,000 ki movie date.",
+    "Le le ya Rehne de?",
+    "ACC",
+    40
+   ]
+  ]
  }
 }

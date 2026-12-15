@@ -14,6 +14,7 @@ from bagu_swipe import PX, PY, PW, PH, BEZ, RAD, BX, BY, BR, BUB, end_card, LANG
 
 T1, T2, T3, T4 = 2.6, 7.4, 7.4, 9.8            # hook | card | end card (the "Comment karo" scene was dropped 11 Dec:
 # Instagram does not recommend posts that explicitly ask for comments)
+LABEL = "EXAMPLE ARZI"   # the pill on top; "ASLI ARZI" for Arpit's own real arzi
 SAY = [(T1, "Inhone decide kar liya hai.", "Bas blessing chahiye", "TXT", 38),
        (T1 + 2.5, "₹40,000. Ek raat.", "Tum kya bologe?", "ACC", 42)]
 
@@ -78,7 +79,7 @@ def scene(card, t):
     elif t < T3: ask(img, d, t - T2)
     else: end_card(img, d, t - T3, LANGS["hinglish"])
     if t < T3:  # Ruko Zara's own example arzi: said on screen until the end card, like arzi_reel.py
-        d = ImageDraw.Draw(img); f_ = font(800, 24); lab = "EXAMPLE ARZI"; w = d.textlength(lab, font=f_) / S + 36
+        d = ImageDraw.Draw(img); f_ = font(800, 24); lab = LABEL; w = d.textlength(lab, font=f_) / S + 36
         d.rounded_rectangle(R(360 - w / 2, 24, 360 + w / 2, 60), radius=18 * S, outline=P["ACC"], width=2 * S)
         d.text((360 * S, 50 * S), lab, font=f_, fill=P["ACC"], anchor="ms")
     return img
